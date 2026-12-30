@@ -30,6 +30,14 @@ public final class DashboardPreferences {
         preferences.edit().putInt("brightness", clampBrightness(brightness)).apply();
     }
 
+    public boolean isVisualBrightnessEnabled() {
+        return preferences.getBoolean("visual_brightness", false);
+    }
+
+    public void setVisualBrightnessEnabled(boolean enabled) {
+        preferences.edit().putBoolean("visual_brightness", enabled).apply();
+    }
+
     public boolean isFullscreen() {
         return preferences.getBoolean("fullscreen", true);
     }

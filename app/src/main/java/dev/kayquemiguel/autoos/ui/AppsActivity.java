@@ -21,12 +21,14 @@ import androidx.core.view.WindowInsetsCompat;
 import dev.kayquemiguel.autoos.R;
 import dev.kayquemiguel.autoos.domain.AppEntry;
 import dev.kayquemiguel.autoos.infrastructure.AndroidAppCatalog;
+import dev.kayquemiguel.autoos.infrastructure.DashboardPreferences;
 
 import java.util.ArrayList;
 
 public class AppsActivity extends AppCompatActivity {
 
     private AndroidAppCatalog catalog;
+    private DashboardPreferences preferences;
     private ArrayAdapter<AppEntry> adapter;
 
     @Override
@@ -60,6 +62,7 @@ public class AppsActivity extends AppCompatActivity {
         );
 
         catalog = new AndroidAppCatalog(this);
+        preferences = new DashboardPreferences(this);
 
         ListView list = findViewById(R.id.appsList);
 
@@ -129,6 +132,7 @@ public class AppsActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
 
+        DashboardWindow.applyBrightness(this, preferences);
         adapter.clear();
         adapter.addAll(catalog.findLaunchableApps());
         adapter.notifyDataSetChanged();

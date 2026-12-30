@@ -30,12 +30,16 @@
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="10dp">
                 <LinearLayout style="@style/AutoSettingsCard">
                     <TextView style="@style/AutoSettingsSectionTitle" android:text="Tela"/>
-                    <Switch android:id="@+id/systemBrightnessSwitch" style="@style/AutoSettingsSwitch" android:text="Brilho do sistema"/>
+                    <Switch android:id="@+id/systemBrightnessSwitch" style="@style/AutoSettingsSwitch" android:text="Usar brilho do sistema"/>
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                         <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Brilho do Kayque Auto OS" android:textColor="#EEEEF3" android:textSize="16sp"/>
                         <TextView android:id="@+id/brightnessValue" style="@style/AutoSettingsValue"/>
                     </LinearLayout>
                     <SeekBar android:id="@+id/brightnessSlider" android:layout_width="match_parent" android:layout_height="48dp" android:contentDescription="Brilho do Kayque Auto OS" android:progressTint="#B2FA42" android:thumbTint="#B2FA42"/>
+                    <Switch android:id="@+id/visualBrightnessSwitch" style="@style/AutoSettingsSwitch" android:text="Modo compatível (8227L)"/>
+                    <TextView android:id="@+id/brightnessModeHint" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:textColor="#AAA8B5" android:textSize="13sp"
+                        android:layout_marginBottom="6dp"/>
                     <Switch android:id="@+id/fullscreenSwitch" style="@style/AutoSettingsSwitch" android:text="Tela cheia"/>
                     <Switch android:id="@+id/carVisibleSwitch" style="@style/AutoSettingsSwitch" android:text="Mostrar Golf no dashboard"/>
                 </LinearLayout>

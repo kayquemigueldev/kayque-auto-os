@@ -68,7 +68,9 @@ public class SettingsCenterInstrumentedTest {
     @Test public void brightnessUsesWindowOverrideAndCanFollowSystem() {
         DashboardPreferences prefs = new DashboardPreferences(context());
         int original = prefs.getBrightness();
+        boolean originalVisual = prefs.isVisualBrightnessEnabled();
         try {
+            prefs.setVisualBrightnessEnabled(false);
             prefs.setBrightness(-1);
             try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(SettingsActivity.class)) {
                 onView(withId(R.id.brightnessSlider)).check(matches(not(isEnabled())));
@@ -83,6 +85,7 @@ public class SettingsCenterInstrumentedTest {
             }
         } finally {
             prefs.setBrightness(original);
+            prefs.setVisualBrightnessEnabled(originalVisual);
         }
     }
 
