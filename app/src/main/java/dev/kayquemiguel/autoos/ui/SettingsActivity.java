@@ -51,6 +51,7 @@ public final class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.wifiSettingsButton).setOnClickListener(v -> openSettings(Settings.ACTION_WIFI_SETTINGS));
         findViewById(R.id.bluetoothSettingsButton).setOnClickListener(v -> openSettings(Settings.ACTION_BLUETOOTH_SETTINGS));
         findViewById(R.id.locationSettingsButton).setOnClickListener(v -> openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+        findViewById(R.id.phoneGpsSettingsButton).setOnClickListener(v -> new PhoneGpsSettingsPanel(this).show());
         findViewById(R.id.deviceDiagnosticsButton).setOnClickListener(v ->
                 startActivity(new Intent(this, DiagnosticsActivity.class)));
         findViewById(R.id.homeSettingsButton).setOnClickListener(v -> openSettings(Settings.ACTION_HOME_SETTINGS));

@@ -15,6 +15,8 @@ import android.widget.TextView;
 import dev.kayquemiguel.autoos.R;
 import dev.kayquemiguel.autoos.infrastructure.GpsSpeedDisplayState;
 import dev.kayquemiguel.autoos.infrastructure.GpsSpeedPolicy;
+import dev.kayquemiguel.autoos.infrastructure.PhoneGpsBridge;
+import dev.kayquemiguel.autoos.infrastructure.PhoneGpsReceiver;
 
 /** Foreground-only GPS subscription. Does not require an Internet connection. */
 public final class SpeedometerPanel implements LocationListener {
@@ -37,12 +39,19 @@ public final class SpeedometerPanel implements LocationListener {
     private long requestedAtNanos;
     private long lastProcessedNanos = -1L;
     private final GpsSpeedDisplayState readings = new GpsSpeedDisplayState();
+    private final PhoneGpsBridge phone = PhoneGpsBridge.get();
     private String lastStatus;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!active) return;
 
+            if (phone.isEnabled()) {
+                if (listening) release();
+                displayPhoneReading();
+                handler.postDelayed(this, UPDATE_INTERVAL_MS);
+                return;
+            }
             updateSubscription();
             long now = SystemClock.elapsedRealtimeNanos();
 
@@ -71,6 +80,10 @@ public final class SpeedometerPanel implements LocationListener {
     }
 
     private void chooseLocation() {
+        if (phone.isEnabled()) {
+            new PhoneGpsSettingsPanel(screen).show();
+            return;
+        }
         if (allowed()) {
             start();
         } else {
@@ -88,6 +101,7 @@ public final class SpeedometerPanel implements LocationListener {
     public void start() {
         stop();
         active = true;
+        if (phone.isEnabled()) phone.start(screen);
         tick.run();
     }
 
@@ -125,7 +139,7 @@ public final class SpeedometerPanel implements LocationListener {
     }
 
     @Override public void onLocationChanged(Location fix) {
-        if (!active || !listening || fix == null
+        if (!active || !listening || phone.isEnabled() || fix == null
                 || !LocationManager.GPS_PROVIDER.equals(fix.getProvider())) {
             return;
         }
@@ -142,6 +156,26 @@ public final class SpeedometerPanel implements LocationListener {
         displayReading(now);
     }
 
+    private void displayPhoneReading() {
+        PhoneGpsReceiver.Received received = phone.latest();
+        if (received == null) {
+            unavailable(phone.waitingStatus(screen));
+            return;
+        }
+        Integer kmh = received.fix.speedKmh();
+        String suffix = received.fix.simulated ? " (teste)" : "";
+        if (kmh == null) {
+            unavailable("GPS celular sem velocidade" + suffix);
+            return;
+        }
+        long age = received.ageMillis(SystemClock.elapsedRealtimeNanos());
+        if (age >= dev.kayquemiguel.autoos.infrastructure.PhoneGpsFix.MAX_AGE_MS) {
+            unavailable("Aguardando celular");
+            return;
+        }
+        render(kmh + " km/h", (age < 2000 ? "GPS celular" : "Celular: última leitura") + suffix);
+    }
+
     private void displayReading(long now) {
         Integer kmh = readings.valueAt(now);
         if (kmh == null) {
@@ -153,13 +187,13 @@ public final class SpeedometerPanel implements LocationListener {
     }
 
     @Override public void onProviderEnabled(String provider) {
-        if (active && LocationManager.GPS_PROVIDER.equals(provider)) {
+        if (active && !phone.isEnabled() && LocationManager.GPS_PROVIDER.equals(provider)) {
             updateSubscription();
         }
     }
 
     @Override public void onProviderDisabled(String provider) {
-        if (active && LocationManager.GPS_PROVIDER.equals(provider)) {
+        if (active && !phone.isEnabled() && LocationManager.GPS_PROVIDER.equals(provider)) {
             release();
             unavailable("GPS desativado");
         }
@@ -195,6 +229,7 @@ public final class SpeedometerPanel implements LocationListener {
     public void stop() {
         active = false;
         handler.removeCallbacks(tick);
+        phone.stop();
         release();
         unavailable("Velocidade indisponível");
     }
