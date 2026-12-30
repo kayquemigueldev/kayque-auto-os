@@ -47,6 +47,14 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
+        findViewById(R.id.appsButton)
+                .setOnClickListener(v -> startActivity(
+                        new android.content.Intent(
+                                this,
+                                dev.kayquemiguel.autoos.ui.AppsActivity.class
+                        )
+                ));
+
         findViewById(R.id.navigationButton)
                 .setOnClickListener(v -> showModule(
                         "Navegação",
