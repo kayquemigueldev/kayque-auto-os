@@ -12,6 +12,7 @@ import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
@@ -27,12 +28,17 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Arrays;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import dev.kayquemiguel.autoos.R;
 import dev.kayquemiguel.autoos.infrastructure.MediaAccessService;
 import dev.kayquemiguel.autoos.infrastructure.MediaSessionPolicy;
 import dev.kayquemiguel.autoos.infrastructure.MediaControlPolicy;
 import dev.kayquemiguel.autoos.infrastructure.MediaSourcePreferences;
+import dev.kayquemiguel.autoos.infrastructure.LocalMediaArtwork;
 
 public final class MediaPanel {
 
@@ -47,7 +53,13 @@ public final class MediaPanel {
     private final ImageView artwork;
     private final TextView source, title, artist;
     private final ImageButton previous, play, next;
-    private final View accessButton, transportRow;
+    private final TextView accessButton;
+    private final View transportRow;
+    private final ExecutorService artworkWorker = Executors.newSingleThreadExecutor();
+    private Future<?> artworkTask;
+    private List<?> artworkKey;
+    private long artworkGeneration;
+    private boolean openBluetooth;
 
     private MediaController selected;
     private boolean active;
@@ -92,7 +104,10 @@ public final class MediaPanel {
         accessButton = screen.findViewById(R.id.mediaAccessButton);
         transportRow = screen.findViewById(R.id.mediaTransport);
 
-        accessButton.setOnClickListener(v -> requestAccess());
+        accessButton.setOnClickListener(v -> {
+            if (openBluetooth) bluetoothPlayer.openDefaultOrChoose();
+            else requestAccess();
+        });
         previous.setOnClickListener(v -> send(PlaybackState.ACTION_SKIP_TO_PREVIOUS));
         next.setOnClickListener(v -> send(PlaybackState.ACTION_SKIP_TO_NEXT));
         play.setOnClickListener(v -> send(PlaybackState.ACTION_PLAY_PAUSE));
@@ -205,6 +220,11 @@ public final class MediaPanel {
         setTransportEnabled(false, false, false);
     }
 
+    public void close() {
+        stop();
+        artworkWorker.shutdownNow();
+    }
+
     private void refresh() {
         if (!active) return;
         if (manager == null) {
@@ -231,6 +251,11 @@ public final class MediaPanel {
                 detach();
                 unavailable(preferences.getSourcePackage() == null
                         ? "Nenhuma mídia ativa" : "Fonte indisponível", false);
+                // An explicit shortcut to initialize the native player; not an automatic play command.
+                openBluetooth = true;
+                accessButton.setText("Abrir Bluetooth");
+                accessButton.setVisibility(View.VISIBLE);
+                transportRow.setVisibility(View.GONE);
                 return;
             }
 
@@ -256,6 +281,7 @@ public final class MediaPanel {
             selected = null;
         }
         selectedLabel = null;
+        cancelArtwork();
     }
 
     private String appLabel(String packageName) {
@@ -280,7 +306,8 @@ public final class MediaPanel {
         artist.setVisibility(performer.isEmpty() ? View.GONE : View.VISIBLE);
         accessButton.setVisibility(View.GONE);
         transportRow.setVisibility(View.VISIBLE);
-        showArtwork(MediaSessionPolicy.artwork(metadata));
+        openBluetooth = false;
+        updateArtwork(metadata);
 
         boolean playing = MediaSessionPolicy.isPlaying(state);
         play.setImageResource(playing ? R.drawable.ic_auto_pause : R.drawable.ic_auto_play);
@@ -298,12 +325,54 @@ public final class MediaPanel {
         title.setText(message);
         artist.setText("");
         artist.setVisibility(View.GONE);
+        openBluetooth = false;
+        accessButton.setText("Autorizar mídia");
         accessButton.setVisibility(needsAccess ? View.VISIBLE : View.GONE);
         transportRow.setVisibility(needsAccess ? View.GONE : View.VISIBLE);
         showArtwork(null);
         play.setImageResource(R.drawable.ic_auto_play);
         play.setContentDescription("Reproduzir");
         setTransportEnabled(false, false, false);
+    }
+
+    private void cancelArtwork() {
+        artworkGeneration++;
+        artworkKey = null;
+        if (artworkTask != null) artworkTask.cancel(true);
+        artworkTask = null;
+    }
+
+    private void updateArtwork(MediaMetadata metadata) {
+        Bitmap bitmap = MediaSessionPolicy.artwork(metadata);
+        if (bitmap != null) {
+            if (artworkKey != null) cancelArtwork();
+            showArtwork(bitmap);
+            return;
+        }
+        List<Uri> uris = LocalMediaArtwork.uris(metadata);
+        if (uris.isEmpty()) {
+            if (artworkKey != null) cancelArtwork();
+            showArtwork(null);
+            return;
+        }
+        List<?> key = Arrays.asList(selected.getSessionToken(), MediaSessionPolicy.title(metadata),
+                MediaSessionPolicy.artist(metadata), metadata.getString(MediaMetadata.METADATA_KEY_MEDIA_ID),
+                metadata.getString(MediaMetadata.METADATA_KEY_ALBUM), uris);
+        if (key.equals(artworkKey)) return;
+        cancelArtwork();
+        artworkKey = key;
+        showArtwork(null);
+        long generation = artworkGeneration;
+        artworkTask = artworkWorker.submit(() -> {
+            Bitmap cover = LocalMediaArtwork.load(screen.getContentResolver(), uris);
+            handler.post(() -> {
+                if (active && generation == artworkGeneration && key.equals(artworkKey)) {
+                    showArtwork(cover);
+                } else if (cover != null && !cover.isRecycled()) {
+                    cover.recycle();
+                }
+            });
+        });
     }
 
     private void showArtwork(Bitmap bitmap) {

@@ -13,6 +13,7 @@ import org.junit.runner.RunWith;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
@@ -68,10 +69,12 @@ public class DashboardInstrumentedTest {
 
         try (ActivityScenario<MainActivity> scenario =
                      ActivityScenario.launch(MainActivity.class)) {
-            onView(withId(R.id.radioButton)).perform(click());
+            onView(withId(R.id.systemButton)).perform(click());
+            onView(withId(R.id.radioOpenButton)).perform(scrollTo(), click());
             onView(withText("Escolher rádio")).check(matches(isDisplayed()));
             pressBack();
-            onView(withId(R.id.moduleTitle)).check(matches(withText("Rádio")));
+            onView(withId(R.id.settingsBackButton)).perform(click());
+            onView(withId(R.id.moduleTitle)).check(matches(withText("Dashboard")));
         } finally {
             if (original == null) preferences.clear();
             else preferences.saveComponent(original);

@@ -21,6 +21,15 @@ public final class BluetoothPlayerCatalog {
     public List<AppEntry> findInstalled() { return apps.findLaunchableApps(); }
     public Intent createLaunchIntent(AppEntry app) { return apps.createLaunchIntent(app); }
 
+    /** Exact launcher component observed on the FF-5000/ac8227l pilot. */
+    public static AppEntry knownPilotPlayer(List<AppEntry> entries) {
+        for (AppEntry entry : entries) {
+            if ("com.ts.MainUI".equals(entry.getPackageName())
+                    && "com.ts.bt.BtConnectActivity".equals(entry.getActivityName())) return entry;
+        }
+        return null;
+    }
+
     public static List<AppEntry> suggestCandidates(List<AppEntry> entries) {
         List<AppEntry> result = new ArrayList<>();
         for (AppEntry entry : entries) {

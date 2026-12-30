@@ -58,6 +58,14 @@ public class BluetoothIntegrationInstrumentedTest {
                 BluetoothPlayerCatalog.suggestCandidates(Arrays.asList(label, component, pkg, unrelated)));
     }
 
+    @Test public void knownPilotPlayerRequiresExactInstalledComponent() {
+        AppEntry known = new AppEntry("Bluetooth", "com.ts.MainUI", "com.ts.bt.BtConnectActivity");
+        AppEntry wrongPackage = new AppEntry("Bluetooth", "vendor.other", "com.ts.bt.BtConnectActivity");
+        AppEntry wrongActivity = new AppEntry("Bluetooth", "com.ts.MainUI", "com.ts.bt.OtherActivity");
+        assertNull(BluetoothPlayerCatalog.knownPilotPlayer(Arrays.asList(wrongPackage, wrongActivity)));
+        assertEquals(known, BluetoothPlayerCatalog.knownPilotPlayer(Arrays.asList(wrongPackage, known)));
+    }
+
     @Test public void discoversTestPlayerAndCreatesExactLauncherIntent() {
         BluetoothPlayerCatalog catalog = new BluetoothPlayerCatalog(context());
         List<AppEntry> apps = BluetoothPlayerCatalog.suggestCandidates(catalog.findInstalled());

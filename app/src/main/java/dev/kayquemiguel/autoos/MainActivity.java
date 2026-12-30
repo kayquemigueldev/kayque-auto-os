@@ -14,7 +14,6 @@ import dev.kayquemiguel.autoos.ui.DashboardWindow;
 import dev.kayquemiguel.autoos.ui.MediaPanel;
 import dev.kayquemiguel.autoos.ui.SettingsActivity;
 import dev.kayquemiguel.autoos.ui.NavigationPanel;
-import dev.kayquemiguel.autoos.ui.RadioPanel;
 import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
 import dev.kayquemiguel.autoos.ui.TripComputerPanel;
 import dev.kayquemiguel.autoos.infrastructure.TripComputer;
@@ -60,7 +59,6 @@ public class MainActivity extends AppCompatActivity {
     private TripComputerPanel tripPanel;
     private MediaPanel media;
     private NavigationPanel navigation;
-    private RadioPanel radio;
     private String speedStatus = "Velocidade indisponível";
     private TextView moduleTitle;
     private TextView moduleDescription;
@@ -75,7 +73,6 @@ public class MainActivity extends AppCompatActivity {
         weather = new WeatherPanel(this);
         media = new MediaPanel(this);
         navigation = new NavigationPanel(this);
-        radio = new RadioPanel(this);
 
         moduleTitle = findViewById(R.id.moduleTitle);
         moduleDescription = findViewById(R.id.moduleDescription);
@@ -87,7 +84,10 @@ public class MainActivity extends AppCompatActivity {
             }
         }, trip);
         tripPanel = new TripComputerPanel(this, trip);
-        findViewById(R.id.tripComputerButton).setOnClickListener(v -> tripPanel.show());
+        findViewById(R.id.tripComputerButton).setOnClickListener(v -> {
+            showModule("Dashboard", speedStatus);
+            tripPanel.show();
+        });
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.dashboardRoot),
@@ -138,12 +138,6 @@ public class MainActivity extends AppCompatActivity {
                     media.showOptions();
                 });
 
-        findViewById(R.id.radioButton)
-                .setOnClickListener(v -> {
-                    showModule("Rádio", "Aplicativo de rádio");
-                    radio.openDefaultOrChoose();
-                });
-
         findViewById(R.id.systemButton)
                 .setOnClickListener(v -> {
                     showModule("Dashboard", speedStatus);
@@ -191,7 +185,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
-        media.stop();
+        media.close();
         speedometer.stop();
         weather.close();
         super.onDestroy();
@@ -218,9 +212,6 @@ public class MainActivity extends AppCompatActivity {
             case "Mídia":
                 selectDock(R.id.mediaButton);
                 break;
-            case "Rádio":
-                selectDock(R.id.radioButton);
-                break;
             default:
                 selectDock(R.id.homeButton);
         }
@@ -233,7 +224,7 @@ public class MainActivity extends AppCompatActivity {
                 R.id.navigationButton,
                 R.id.mediaButton,
                 R.id.appsButton,
-                R.id.radioButton,
+                R.id.tripComputerButton,
                 R.id.systemButton
         };
 

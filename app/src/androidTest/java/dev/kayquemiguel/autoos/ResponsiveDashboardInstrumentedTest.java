@@ -31,7 +31,16 @@ public class ResponsiveDashboardInstrumentedTest {
         checkLayout(1024, 600, false);
     }
 
+    @Test public void compactBluetoothShortcutFits() {
+        checkLayout(600, 320, true, true);
+        checkLayout(640, 360, true, true);
+    }
+
     private void checkLayout(int widthDp, int heightDp, boolean needsAccess) {
+        checkLayout(widthDp, heightDp, needsAccess, false);
+    }
+
+    private void checkLayout(int widthDp, int heightDp, boolean needsAccess, boolean bluetoothShortcut) {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
             Context target = InstrumentationRegistry.getInstrumentation().getTargetContext();
             Configuration config = new Configuration(target.getResources().getConfiguration());
@@ -57,6 +66,7 @@ public class ResponsiveDashboardInstrumentedTest {
             root.findViewById(R.id.mediaTransport).setVisibility(needsAccess ? View.GONE : View.VISIBLE);
             root.findViewById(R.id.mediaAccessButton).setVisibility(needsAccess ? View.VISIBLE : View.GONE);
 
+            if (bluetoothShortcut) ((TextView) root.findViewById(R.id.mediaAccessButton)).setText("Abrir Bluetooth");
             float density = themed.getResources().getDisplayMetrics().density;
             int width = Math.round(widthDp * density);
             int height = Math.round(heightDp * density);
@@ -67,18 +77,26 @@ public class ResponsiveDashboardInstrumentedTest {
             int[] common = {R.id.carHero, R.id.speedText, R.id.moduleDescription, R.id.weatherIcon,
                     R.id.temperatureText, R.id.weatherStatus, R.id.dateText, R.id.mediaArtwork,
                     R.id.mediaSource, R.id.mediaTitle, R.id.tripComputerButton, R.id.homeButton, R.id.navigationButton,
-                    R.id.mediaButton, R.id.appsButton, R.id.radioButton, R.id.systemButton};
+                    R.id.mediaButton, R.id.appsButton, R.id.systemButton};
             for (int id : common) assertNotClipped(root.findViewById(id), root);
             TextView trip = root.findViewById(R.id.tripComputerButton);
-            assertTrue("Trip label fits vertically",
-                    trip.getLayout() != null && trip.getLayout().getHeight()
-                            <= trip.getHeight() - trip.getCompoundPaddingTop()
-                            - trip.getCompoundPaddingBottom());
-            assertTrue("Trip label fits horizontally",
-                    trip.getLayout().getLineCount() == 1
-                            && trip.getLayout().getLineWidth(0)
-                            <= trip.getWidth() - trip.getCompoundPaddingLeft()
-                            - trip.getCompoundPaddingRight());
+            assertTrue("Trip in bottom dock", trip.getTop() >= 0
+                    && trip.getParent() == root.findViewById(R.id.homeButton).getParent());
+            int[] dock = {R.id.homeButton, R.id.navigationButton, R.id.mediaButton,
+                    R.id.appsButton, R.id.tripComputerButton, R.id.systemButton};
+            for (int id : dock) {
+                TextView button = root.findViewById(id);
+                String label = button.getText().toString();
+                int availableHeight = button.getHeight() - button.getCompoundPaddingTop()
+                        - button.getCompoundPaddingBottom();
+                assertTrue(label + " label fits vertically; available=" + availableHeight,
+                        button.getLayout() != null && button.getLayout().getHeight() <= availableHeight);
+                assertTrue(label + " label fits horizontally",
+                        button.getLayout().getLineCount() == 1
+                                && button.getLayout().getLineWidth(0)
+                                <= button.getWidth() - button.getCompoundPaddingLeft()
+                                - button.getCompoundPaddingRight());
+            }
             if (needsAccess) {
                 assertNotClipped(root.findViewById(R.id.mediaAccessButton), root);
             } else {

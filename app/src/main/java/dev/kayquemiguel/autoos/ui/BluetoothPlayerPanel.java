@@ -13,7 +13,7 @@ import dev.kayquemiguel.autoos.infrastructure.MediaSourcePreferences;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Opens only explicitly chosen launcher activities. No vendor broadcasts or privileged APIs. */
+/** Opens a launcher activity only after a user tap. No vendor broadcasts or privileged APIs. */
 public final class BluetoothPlayerPanel {
     private final Activity screen;
     private final BluetoothPlayerCatalog catalog;
@@ -30,7 +30,11 @@ public final class BluetoothPlayerPanel {
         AppEntry preferred = preferences.findPlayer(all);
         if (preferred != null && launch(preferred)) return;
         if (preferred != null) all.remove(preferred);
-        preferences.clearPlayer();
+        if (preferences.getPlayerComponent() != null) preferences.clearPlayer();
+        // Known exact component, only if currently launchable and the user requested Bluetooth.
+        AppEntry pilot = BluetoothPlayerCatalog.knownPilotPlayer(all);
+        if (pilot != null && launch(pilot)) return;
+        if (pilot != null) all.remove(pilot);
         choose(all, true, false);
     }
 

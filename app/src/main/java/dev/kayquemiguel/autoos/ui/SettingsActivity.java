@@ -64,6 +64,7 @@ public final class SettingsActivity extends AppCompatActivity {
         RadioPanel radio = new RadioPanel(this);
         findViewById(R.id.navigationSettingsButton).setOnClickListener(v -> navigation.chooseDefault());
         findViewById(R.id.radioSettingsButton).setOnClickListener(v -> radio.chooseDefault());
+        findViewById(R.id.radioOpenButton).setOnClickListener(v -> radio.openDefaultOrChoose());
 
         systemBrightness = findViewById(R.id.systemBrightnessSwitch);
         visualBrightness = findViewById(R.id.visualBrightnessSwitch);

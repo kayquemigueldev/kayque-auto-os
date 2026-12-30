@@ -22,7 +22,7 @@
     <dimen name="dashboard_media_gap">8dp</dimen>
     <dimen name="dashboard_dock_height">76dp</dimen>
     <dimen name="dashboard_dock_gap">10dp</dimen>
-    <dimen name="dashboard_dock_padding">8dp</dimen>
+    <dimen name="dashboard_dock_padding">4dp</dimen>
     <dimen name="dashboard_dock_label">14sp</dimen>
     <dimen name="dashboard_dock_drawable_gap">4dp</dimen>
 </resources>
