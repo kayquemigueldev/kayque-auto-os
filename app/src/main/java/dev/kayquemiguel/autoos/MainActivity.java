@@ -10,6 +10,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import dev.kayquemiguel.autoos.ui.MediaPanel;
+import dev.kayquemiguel.autoos.ui.NavigationPanel;
 import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
 import dev.kayquemiguel.autoos.ui.WeatherPanel;
 
@@ -49,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
     private WeatherPanel weather;
     private SpeedometerPanel speedometer;
     private MediaPanel media;
+    private NavigationPanel navigation;
     private String speedStatus = "Velocidade indisponível";
     private TextView moduleTitle;
     private TextView moduleDescription;
@@ -61,6 +63,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         weather = new WeatherPanel(this);
         media = new MediaPanel(this);
+        navigation = new NavigationPanel(this);
 
         moduleTitle = findViewById(R.id.moduleTitle);
         moduleDescription = findViewById(R.id.moduleDescription);
@@ -108,6 +111,9 @@ public class MainActivity extends AppCompatActivity {
                     }
                 });
 
+        findViewById(R.id.navigationSettingsButton)
+                .setOnClickListener(v -> navigation.chooseDefault());
+
         findViewById(R.id.appsButton)
                 .setOnClickListener(v -> startActivity(
                         new android.content.Intent(
@@ -125,10 +131,10 @@ public class MainActivity extends AppCompatActivity {
         selectDock(R.id.homeButton);
 
         findViewById(R.id.navigationButton)
-                .setOnClickListener(v -> showModule(
-                        "Navegação",
-                        "Integração GPS pendente."
-                ));
+                .setOnClickListener(v -> {
+                    showModule("Navegação", "Aplicativo de navegação");
+                    navigation.openDefaultOrChoose();
+                });
 
         findViewById(R.id.mediaButton)
                 .setOnClickListener(v -> showModule(
@@ -215,6 +221,12 @@ public class MainActivity extends AppCompatActivity {
         moduleDescription.setText(description);
 
         findViewById(R.id.homeSettingsButton).setVisibility(
+                "Sistema".equals(title)
+                        ? android.view.View.VISIBLE
+                        : android.view.View.INVISIBLE
+        );
+
+        findViewById(R.id.navigationSettingsButton).setVisibility(
                 "Sistema".equals(title)
                         ? android.view.View.VISIBLE
                         : android.view.View.INVISIBLE

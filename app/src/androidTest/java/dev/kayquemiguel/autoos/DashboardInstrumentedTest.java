@@ -2,14 +2,19 @@ package dev.kayquemiguel.autoos;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import dev.kayquemiguel.autoos.infrastructure.NavigationPreferences;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 
 @RunWith(AndroidJUnit4.class)
@@ -26,7 +31,21 @@ public class DashboardInstrumentedTest {
 
     @Test
     public void navigationModuleOpens() {
-        verifyModule(R.id.navigationButton, "Navegação");
+        NavigationPreferences preferences = new NavigationPreferences(
+                InstrumentationRegistry.getInstrumentation().getTargetContext());
+        String original = preferences.getPreferredPackage();
+        preferences.clear();
+
+        try (ActivityScenario<MainActivity> scenario =
+                     ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.navigationButton)).perform(click());
+            onView(withText("Escolher navegador")).check(matches(isDisplayed()));
+            pressBack();
+            onView(withId(R.id.moduleTitle)).check(matches(withText("Navegação")));
+        } finally {
+            if (original == null) preferences.clear();
+            else preferences.save(original);
+        }
     }
 
     @Test
