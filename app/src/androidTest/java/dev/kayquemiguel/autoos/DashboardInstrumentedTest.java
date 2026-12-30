@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import dev.kayquemiguel.autoos.infrastructure.NavigationPreferences;
+import dev.kayquemiguel.autoos.infrastructure.RadioPreferences;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -55,7 +56,21 @@ public class DashboardInstrumentedTest {
 
     @Test
     public void radioModuleOpens() {
-        verifyModule(R.id.radioButton, "Rádio");
+        RadioPreferences preferences = new RadioPreferences(
+                InstrumentationRegistry.getInstrumentation().getTargetContext());
+        String original = preferences.getPreferredComponent();
+        preferences.clear();
+
+        try (ActivityScenario<MainActivity> scenario =
+                     ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.radioButton)).perform(click());
+            onView(withText("Escolher rádio")).check(matches(isDisplayed()));
+            pressBack();
+            onView(withId(R.id.moduleTitle)).check(matches(withText("Rádio")));
+        } finally {
+            if (original == null) preferences.clear();
+            else preferences.saveComponent(original);
+        }
     }
 
     @Test
