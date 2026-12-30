@@ -9,6 +9,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import dev.kayquemiguel.autoos.ui.MediaPanel;
 import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
 import dev.kayquemiguel.autoos.ui.WeatherPanel;
 
@@ -47,6 +48,7 @@ public class MainActivity extends AppCompatActivity {
 
     private WeatherPanel weather;
     private SpeedometerPanel speedometer;
+    private MediaPanel media;
     private String speedStatus = "Velocidade indisponível";
     private TextView moduleTitle;
     private TextView moduleDescription;
@@ -58,6 +60,7 @@ public class MainActivity extends AppCompatActivity {
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_main);
         weather = new WeatherPanel(this);
+        media = new MediaPanel(this);
 
         moduleTitle = findViewById(R.id.moduleTitle);
         moduleDescription = findViewById(R.id.moduleDescription);
@@ -130,7 +133,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.mediaButton)
                 .setOnClickListener(v -> showModule(
                         "Mídia",
-                        "Controle de mídia pendente."
+                        "Controle de reprodução pelo painel."
                 ));
 
         findViewById(R.id.radioButton)
@@ -151,6 +154,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         weather.start();
         speedometer.start();
+        media.start();
 
         dateHandler.removeCallbacks(dateUpdater);
         dateHandler.post(dateUpdater);
@@ -159,6 +163,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         dateHandler.removeCallbacks(dateUpdater);
+        media.stop();
         speedometer.stop();
         weather.stop();
         super.onPause();
@@ -189,6 +194,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        media.stop();
         speedometer.stop();
         weather.close();
         super.onDestroy();
