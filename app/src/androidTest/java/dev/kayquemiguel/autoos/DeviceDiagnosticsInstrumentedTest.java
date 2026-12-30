@@ -37,13 +37,27 @@ public class DeviceDiagnosticsInstrumentedTest {
         try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(SettingsActivity.class)) {
             onView(withId(R.id.deviceDiagnosticsButton)).perform(scrollTo(), click());
             onView(withId(R.id.diagnosticGpsText)).check(matches(withText(containsString("Satélites:"))));
-            onView(withId(R.id.diagnosticNetworkText)).perform(scrollTo()).check(matches(isDisplayed()));
-            onView(withId(R.id.diagnosticMediaText)).perform(scrollTo()).check(matches(isDisplayed()));
+            scrollToDiagnostic(R.id.diagnosticNetworkText);
+            scrollToDiagnostic(R.id.diagnosticMediaText);
             onView(withId(R.id.diagnosticRestartButton)).perform(scrollTo(), click());
             onView(withId(R.id.diagnosticGpsText)).check(matches(withText(containsString("Teste:"))));
             onView(withId(R.id.diagnosticCopyButton)).check(matches(isEnabled()));
             onView(withId(R.id.diagnosticBackButton)).perform(click());
             onView(withId(R.id.settingsTitle)).check(matches(isDisplayed()));
+        }
+    }
+
+    private static void scrollToDiagnostic(int viewId) {
+        // The GPS report above these cards can gain lines on its one-second refresh,
+        // moving the target after Espresso has scrolled to its previous position.
+        for (int attempt = 0; attempt < 3; attempt++) {
+            onView(withId(viewId)).perform(scrollTo());
+            try {
+                onView(withId(viewId)).check(matches(isDisplayed()));
+                return;
+            } catch (AssertionError notDisplayedYet) {
+                if (attempt == 2) throw notDisplayedYet;
+            }
         }
     }
 }

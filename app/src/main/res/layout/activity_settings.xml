@@ -63,6 +63,7 @@
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/wifiSettingsButton" style="@style/AutoSettingsAction" android:text="Wi-Fi"/>
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/bluetoothSettingsButton" style="@style/AutoSettingsAction" android:text="Bluetooth"/>
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/locationSettingsButton" style="@style/AutoSettingsAction" android:text="Localização e GPS"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/phoneGpsSettingsButton" style="@style/AutoSettingsAction" android:text="GPS pelo celular"/>
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/deviceDiagnosticsButton" style="@style/AutoSettingsAction" android:text="Diagnóstico da central"/>
                 </LinearLayout>
                 <LinearLayout style="@style/AutoSettingsCard">
