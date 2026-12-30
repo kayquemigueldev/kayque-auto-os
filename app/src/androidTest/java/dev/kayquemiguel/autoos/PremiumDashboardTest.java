@@ -15,7 +15,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.*;
 public class PremiumDashboardTest {
 
     @Test
-    public void displaysCarSpeedPlaceholderAndWeather() {
+    public void displaysCarSpeedAndWeather() {
         try (ActivityScenario<MainActivity> scenario =
                      ActivityScenario.launch(MainActivity.class)) {
 
@@ -23,7 +23,12 @@ public class PremiumDashboardTest {
                     .check(matches(isDisplayed()));
 
             onView(withId(R.id.speedText))
-                    .check(matches(withText("— km/h")));
+                    .check(matches(isDisplayed()))
+                    .check((view, error) -> {
+                        if (error != null) throw error;
+                        String text = ((android.widget.TextView) view).getText().toString();
+                        org.junit.Assert.assertTrue(text, text.matches("(—|[0-9]{1,3}) km/h"));
+                    });
 
             onView(withId(R.id.temperatureText))
                     .check((view, error) -> {

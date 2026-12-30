@@ -9,6 +9,9 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
+import dev.kayquemiguel.autoos.ui.WeatherPanel;
+
 public class MainActivity extends AppCompatActivity {
 
     private final android.os.Handler dateHandler =
@@ -42,7 +45,9 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
-    private dev.kayquemiguel.autoos.ui.WeatherPanel weather;
+    private WeatherPanel weather;
+    private SpeedometerPanel speedometer;
+    private String speedStatus = "Velocidade indisponível";
     private TextView moduleTitle;
     private TextView moduleDescription;
 
@@ -52,10 +57,17 @@ public class MainActivity extends AppCompatActivity {
 
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_main);
-        weather = new dev.kayquemiguel.autoos.ui.WeatherPanel(this);
+        weather = new WeatherPanel(this);
 
         moduleTitle = findViewById(R.id.moduleTitle);
         moduleDescription = findViewById(R.id.moduleDescription);
+
+        speedometer = new SpeedometerPanel(this, status -> {
+            speedStatus = status;
+            if ("Dashboard".contentEquals(moduleTitle.getText())) {
+                moduleDescription.setText(status);
+            }
+        });
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.dashboardRoot),
@@ -104,7 +116,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.homeButton)
                 .setOnClickListener(v -> showModule(
                         "Dashboard",
-                        "Velocidade indisponível"
+                        speedStatus
                 ));
 
         selectDock(R.id.homeButton);
@@ -138,6 +150,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         weather.start();
+        speedometer.start();
 
         dateHandler.removeCallbacks(dateUpdater);
         dateHandler.post(dateUpdater);
@@ -146,6 +159,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         dateHandler.removeCallbacks(dateUpdater);
+        speedometer.stop();
         weather.stop();
         super.onPause();
     }
@@ -175,6 +189,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        speedometer.stop();
         weather.close();
         super.onDestroy();
     }
@@ -182,8 +197,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == dev.kayquemiguel.autoos.ui.WeatherPanel.LOCATION_REQUEST) {
+        if (requestCode == WeatherPanel.LOCATION_REQUEST
+                || requestCode == SpeedometerPanel.LOCATION_REQUEST) {
             weather.onLocationPermissionResult();
+            speedometer.onLocationPermissionResult();
         }
     }
 
