@@ -90,10 +90,8 @@ public class MainActivity extends AppCompatActivity {
                             WindowInsetsCompat.Type.systemBars()
                     );
 
-                    int padding = Math.round(
-                            16 * getResources()
-                                    .getDisplayMetrics().density
-                    );
+                    int padding = getResources().getDimensionPixelSize(
+                            R.dimen.dashboard_padding);
 
                     view.setPadding(
                             bars.left + padding,

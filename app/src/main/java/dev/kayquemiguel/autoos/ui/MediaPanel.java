@@ -40,7 +40,7 @@ public final class MediaPanel {
     private final ImageView artwork;
     private final TextView source, title, artist;
     private final ImageButton previous, play, next;
-    private final View accessButton;
+    private final View accessButton, transportRow;
 
     private MediaController selected;
     private boolean active;
@@ -81,6 +81,7 @@ public final class MediaPanel {
         play = screen.findViewById(R.id.mediaPlayButton);
         next = screen.findViewById(R.id.mediaNextButton);
         accessButton = screen.findViewById(R.id.mediaAccessButton);
+        transportRow = screen.findViewById(R.id.mediaTransport);
 
         accessButton.setOnClickListener(v -> requestAccess());
         previous.setOnClickListener(v -> transport(PlaybackState.ACTION_SKIP_TO_PREVIOUS));
@@ -190,6 +191,7 @@ public final class MediaPanel {
         artist.setText(performer);
         artist.setVisibility(performer.isEmpty() ? View.GONE : View.VISIBLE);
         accessButton.setVisibility(View.GONE);
+        transportRow.setVisibility(View.VISIBLE);
         showArtwork(MediaSessionPolicy.artwork(metadata));
 
         boolean playing = MediaSessionPolicy.isPlaying(state);
@@ -207,6 +209,7 @@ public final class MediaPanel {
         artist.setText("");
         artist.setVisibility(View.GONE);
         accessButton.setVisibility(needsAccess ? View.VISIBLE : View.GONE);
+        transportRow.setVisibility(needsAccess ? View.GONE : View.VISIBLE);
         showArtwork(null);
         play.setImageResource(R.drawable.ic_auto_play);
         play.setContentDescription("Reproduzir");
@@ -223,7 +226,7 @@ public final class MediaPanel {
             artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
             artwork.setImageBitmap(bitmap);
         } else {
-            int padding = Math.round(30f * screen.getResources().getDisplayMetrics().density);
+            int padding = screen.getResources().getDimensionPixelSize(R.dimen.dashboard_artwork_padding);
             artwork.setPadding(padding, padding, padding, padding);
             artwork.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             artwork.setImageResource(R.drawable.ic_auto_media);
