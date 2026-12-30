@@ -42,6 +42,7 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
+    private dev.kayquemiguel.autoos.ui.WeatherPanel weather;
     private TextView moduleTitle;
     private TextView moduleDescription;
 
@@ -51,6 +52,7 @@ public class MainActivity extends AppCompatActivity {
 
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_main);
+        weather = new dev.kayquemiguel.autoos.ui.WeatherPanel(this);
 
         moduleTitle = findViewById(R.id.moduleTitle);
         moduleDescription = findViewById(R.id.moduleDescription);
@@ -135,6 +137,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        weather.start();
 
         dateHandler.removeCallbacks(dateUpdater);
         dateHandler.post(dateUpdater);
@@ -143,6 +146,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         dateHandler.removeCallbacks(dateUpdater);
+        weather.stop();
         super.onPause();
     }
 
@@ -169,6 +173,20 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    @Override
+    protected void onDestroy() {
+        weather.close();
+        super.onDestroy();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == dev.kayquemiguel.autoos.ui.WeatherPanel.LOCATION_REQUEST) {
+            weather.onLocationPermissionResult();
+        }
+    }
+
     private void showModule(String title, String description) {
         moduleTitle.setText(title);
         moduleDescription.setText(description);
@@ -176,7 +194,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.homeSettingsButton).setVisibility(
                 "Sistema".equals(title)
                         ? android.view.View.VISIBLE
-                        : android.view.View.GONE
+                        : android.view.View.INVISIBLE
         );
 
         switch (title) {

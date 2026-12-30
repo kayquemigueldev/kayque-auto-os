@@ -15,7 +15,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.*;
 public class PremiumDashboardTest {
 
     @Test
-    public void displaysCarAndUnavailableSensorData() {
+    public void displaysCarSpeedPlaceholderAndWeather() {
         try (ActivityScenario<MainActivity> scenario =
                      ActivityScenario.launch(MainActivity.class)) {
 
@@ -26,7 +26,11 @@ public class PremiumDashboardTest {
                     .check(matches(withText("— km/h")));
 
             onView(withId(R.id.temperatureText))
-                    .check(matches(withText("—°")));
+                    .check((view, error) -> {
+                        if (error != null) throw error;
+                        String text = ((android.widget.TextView) view).getText().toString();
+                        org.junit.Assert.assertTrue(text, text.matches("(—|-?[0-9]+)°"));
+                    });
         }
     }
 
@@ -52,10 +56,20 @@ public class PremiumDashboardTest {
         try (ActivityScenario<MainActivity> scenario =
                      ActivityScenario.launch(MainActivity.class)) {
 
+            onView(withId(R.id.homeSettingsButton))
+                    .check(matches(withEffectiveVisibility(Visibility.INVISIBLE)));
+
             onView(withId(R.id.systemButton)).perform(click());
 
             onView(withId(R.id.homeSettingsButton))
-                    .check(matches(isDisplayed()));
+                    .check(matches(isDisplayed()))
+                    .check(matches(isClickable()))
+                    .check(matches(isEnabled()));
+
+            onView(withId(R.id.homeButton)).perform(click());
+
+            onView(withId(R.id.homeSettingsButton))
+                    .check(matches(withEffectiveVisibility(Visibility.INVISIBLE)));
         }
     }
 }
