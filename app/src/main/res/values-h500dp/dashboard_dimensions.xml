@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="dashboard_padding">12dp</dimen>
+    <dimen name="dashboard_header">44dp</dimen>
+    <dimen name="dashboard_logo">30sp</dimen>
+    <dimen name="dashboard_heading">22sp</dimen>
+    <dimen name="dashboard_clock">24sp</dimen>
+    <dimen name="dashboard_side_padding">8dp</dimen>
+    <dimen name="dashboard_weather_icon">56dp</dimen>
+    <dimen name="dashboard_temperature">48sp</dimen>
+    <dimen name="dashboard_weather_text">14sp</dimen>
+    <dimen name="dashboard_date">16sp</dimen>
+    <dimen name="dashboard_date_gap">10dp</dimen>
+    <dimen name="dashboard_speed">42sp</dimen>
+    <dimen name="dashboard_module_title">14sp</dimen>
+    <dimen name="dashboard_module_status">13sp</dimen>
+    <dimen name="dashboard_artwork_max">120dp</dimen>
+    <dimen name="dashboard_artwork_padding">24dp</dimen>
+    <dimen name="dashboard_media_source">15sp</dimen>
+    <dimen name="dashboard_media_title">18sp</dimen>
+    <dimen name="dashboard_media_artist">14sp</dimen>
+    <dimen name="dashboard_media_gap">8dp</dimen>
+    <dimen name="dashboard_dock_height">76dp</dimen>
+    <dimen name="dashboard_dock_gap">10dp</dimen>
+    <dimen name="dashboard_dock_padding">8dp</dimen>
+    <dimen name="dashboard_dock_label">14sp</dimen>
+    <dimen name="dashboard_dock_drawable_gap">4dp</dimen>
+</resources>
