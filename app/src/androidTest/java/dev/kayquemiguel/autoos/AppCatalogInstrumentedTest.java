@@ -3,7 +3,7 @@ package dev.kayquemiguel.autoos;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.widget.ListView;
+import android.widget.GridView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -82,14 +82,14 @@ public class AppCatalogInstrumentedTest {
     }
 
     @Test
-    public void dashboardOpensPopulatedAppList() {
+    public void dashboardOpensPopulatedAppGrid() {
 
         try (ActivityScenario<MainActivity> scenario =
                      ActivityScenario.launch(MainActivity.class)) {
 
             onView(withId(R.id.appsButton)).perform(click());
 
-            onView(withId(R.id.appsList)).check(
+            onView(withId(R.id.appsGrid)).check(
                     (view, exception) -> {
 
                         if (exception != null) {
@@ -97,7 +97,7 @@ public class AppCatalogInstrumentedTest {
                         }
 
                         assertTrue(
-                                ((ListView) view).getCount() > 0
+                                ((GridView) view).getCount() > 0
                         );
                     }
             );
