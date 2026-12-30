@@ -23,6 +23,7 @@ import static org.junit.Assert.*;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
 
@@ -106,12 +107,12 @@ public class RadioInstrumentedTest {
     @Test public void radioSettingsAllowClearingDefault() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.systemButton)).perform(click());
-            onView(withId(R.id.radioSettingsButton)).check(matches(isDisplayed())).perform(click());
+            onView(withId(R.id.radioSettingsButton)).perform(scrollTo(), click());
             onView(withText("Escolher rádio")).check(matches(isDisplayed()));
             onView(withText("Sem rádio padrão")).check(matches(isDisplayed()));
             pressBack();
-            onView(withId(R.id.homeButton)).perform(click());
-            onView(withId(R.id.radioSettingsButton)).check(matches(withEffectiveVisibility(Visibility.GONE)));
+            onView(withId(R.id.settingsBackButton)).perform(click());
+            onView(withId(R.id.homeButton)).check(matches(isSelected()));
         }
     }
 }

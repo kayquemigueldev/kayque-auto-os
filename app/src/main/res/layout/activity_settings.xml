@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settingsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/auto_background"
+    android:padding="16dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/settingsBackButton" style="@style/AutoSettingsAction"
+            android:layout_width="104dp" android:gravity="center"
+            android:text="Voltar" android:textColor="#B2FA42" android:layout_marginEnd="16dp"/>
+        <TextView android:id="@+id/settingsTitle" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1"
+            android:text="Ajustes" android:textColor="#EEEEF3"
+            android:textSize="26sp" android:textStyle="bold"/>
+        <TextClock android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:format12Hour="HH:mm" android:format24Hour="HH:mm"
+            android:textColor="#EEEEF3" android:textSize="22sp"/>
+    </LinearLayout>
+
+    <ScrollView android:id="@+id/settingsScroll" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1"
+        android:fillViewport="true" android:layout_marginTop="10dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:baselineAligned="false">
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginEnd="10dp">
+                <LinearLayout style="@style/AutoSettingsCard">
+                    <TextView style="@style/AutoSettingsSectionTitle" android:text="Tela"/>
+                    <Switch android:id="@+id/systemBrightnessSwitch" style="@style/AutoSettingsSwitch" android:text="Brilho do sistema"/>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Brilho do Kayque Auto OS" android:textColor="#EEEEF3" android:textSize="16sp"/>
+                        <TextView android:id="@+id/brightnessValue" style="@style/AutoSettingsValue"/>
+                    </LinearLayout>
+                    <SeekBar android:id="@+id/brightnessSlider" android:layout_width="match_parent" android:layout_height="48dp" android:contentDescription="Brilho do Kayque Auto OS" android:progressTint="#B2FA42" android:thumbTint="#B2FA42"/>
+                    <Switch android:id="@+id/fullscreenSwitch" style="@style/AutoSettingsSwitch" android:text="Tela cheia"/>
+                    <Switch android:id="@+id/carVisibleSwitch" style="@style/AutoSettingsSwitch" android:text="Mostrar Golf no dashboard"/>
+                </LinearLayout>
+                <LinearLayout style="@style/AutoSettingsCard">
+                    <TextView style="@style/AutoSettingsSectionTitle" android:text="Áudio"/>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Volume de mídia" android:textColor="#EEEEF3" android:textSize="16sp"/>
+                        <TextView android:id="@+id/volumeValue" style="@style/AutoSettingsValue"/>
+                    </LinearLayout>
+                    <SeekBar android:id="@+id/volumeSlider" android:layout_width="match_parent" android:layout_height="48dp" android:contentDescription="Volume de mídia" android:progressTint="#AE75F0" android:thumbTint="#AE75F0"/>
+                </LinearLayout>
+                <LinearLayout style="@style/AutoSettingsCard">
+                    <TextView style="@style/AutoSettingsSectionTitle" android:text="Sobre a central"/>
+                    <TextView android:id="@+id/deviceInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#EEEEF3" android:textSize="16sp" android:lineSpacingExtra="4dp"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/androidSettingsButton" style="@style/AutoSettingsAction" android:text="Ajustes do Android"/>
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <LinearLayout style="@style/AutoSettingsCard">
+                    <TextView style="@style/AutoSettingsSectionTitle" android:text="Conexões"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/wifiSettingsButton" style="@style/AutoSettingsAction" android:text="Wi-Fi"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/bluetoothSettingsButton" style="@style/AutoSettingsAction" android:text="Bluetooth"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/locationSettingsButton" style="@style/AutoSettingsAction" android:text="Localização e GPS"/>
+                </LinearLayout>
+                <LinearLayout style="@style/AutoSettingsCard">
+                    <TextView style="@style/AutoSettingsSectionTitle" android:text="Aplicativos e integrações"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/navigationSettingsButton" style="@style/AutoSettingsAction" android:text="Navegador padrão"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/radioSettingsButton" style="@style/AutoSettingsAction" android:text="Rádio padrão"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/homeSettingsButton" style="@style/AutoSettingsAction" android:text="Launcher padrão"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/mediaSettingsButton" style="@style/AutoSettingsAction" android:text="Acesso à mídia"/>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

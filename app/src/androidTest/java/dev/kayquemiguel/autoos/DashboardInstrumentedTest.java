@@ -75,7 +75,13 @@ public class DashboardInstrumentedTest {
 
     @Test
     public void systemModuleOpens() {
-        verifyModule(R.id.systemButton, "Sistema");
+        try (ActivityScenario<MainActivity> scenario =
+                     ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.systemButton)).perform(click());
+            onView(withId(R.id.settingsTitle)).check(matches(withText("Ajustes")));
+            onView(withId(R.id.settingsBackButton)).perform(click());
+            onView(withId(R.id.moduleTitle)).check(matches(withText("Dashboard")));
+        }
     }
 
     private void verifyModule(int buttonId, String title) {
