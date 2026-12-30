@@ -32,6 +32,16 @@ may need to be changed if it is unavailable to your team. Do not commit signing
 credentials or personal Xcode settings. This is a development installation,
 not an App Store release.
 
+## Simulator smoke test
+
+If a physical iPhone is not available, use an iOS simulator in the same Xcode
+project. All simulator fixes are explicitly marked synthetic, including when
+Core Location omits its source information. In Xcode or simctl, set a test
+location only after starting the session and granting location permission.
+A static test position might not provide usable speed or speed accuracy. An
+acknowledged update confirms transport, but not real GPS measurement.
+Stop sharing or background the app and confirm the receiver clears the reading.
+
 ## Parked vehicle acceptance
 
 1. Connect the iPhone and Android central to a shared trusted local network.

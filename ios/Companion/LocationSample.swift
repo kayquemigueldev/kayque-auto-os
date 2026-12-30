@@ -15,12 +15,18 @@ struct LocationSample {
         // Unknown speed accuracy cannot turn into an apparent trustworthy speed on Android.
         let speed = (0.0...100.0).contains(location.speed) && speedAccuracy >= 0 ? location.speed : -1
         let course = (0.0..<360.0).contains(location.course) ? location.course : -1
+        // Simulator locations are test data even when Core Location omits source information.
+        #if targetEnvironment(simulator)
+        let simulated = true
+        #else
+        let simulated = location.sourceInformation?.isSimulatedBySoftware ?? false
+        #endif
         let fix = PhoneGpsFix(latitude: location.coordinate.latitude,
                               longitude: location.coordinate.longitude,
                               accuracyMeters: location.horizontalAccuracy,
                               speedMps: speed, speedAccuracyMps: speedAccuracy,
                               courseDegrees: course, ageMillis: Int64(age),
-                              simulated: location.sourceInformation?.isSimulatedBySoftware ?? false)
+                              simulated: simulated)
         guard fix.isValid else { return nil }
         initial = fix
         capturedUptime = uptime
