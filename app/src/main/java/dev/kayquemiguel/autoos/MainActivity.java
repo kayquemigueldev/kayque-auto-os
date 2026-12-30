@@ -47,6 +47,19 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
+        findViewById(R.id.homeSettingsButton)
+                .setOnClickListener(v -> {
+                    try {
+                        startActivity(new android.content.Intent(
+                                android.provider.Settings.ACTION_HOME_SETTINGS
+                        ));
+                    } catch (android.content.ActivityNotFoundException e) {
+                        startActivity(new android.content.Intent(
+                                android.provider.Settings.ACTION_SETTINGS
+                        ));
+                    }
+                });
+
         findViewById(R.id.appsButton)
                 .setOnClickListener(v -> startActivity(
                         new android.content.Intent(
