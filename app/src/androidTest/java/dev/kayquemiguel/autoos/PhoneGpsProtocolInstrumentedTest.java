@@ -187,6 +187,33 @@ public class PhoneGpsProtocolInstrumentedTest {
         }
     }
 
+    @Test public void tripMetadataIdentifiesObservationAndConnection() throws Exception {
+        AtomicLong time = new AtomicLong(10_000_000_000L);
+        byte[] secret = PhoneGpsProtocol.random16();
+        try (PhoneGpsReceiver receiver = receiver(secret, time::get)) {
+            Object previousConnection;
+            try (Socket socket = connect(receiver)) {
+                byte[] key = PhoneGpsProtocol.clientHandshake(secret, socket.getInputStream(), socket.getOutputStream());
+                send(socket, key, 1, new PhoneGpsFix(0, 0, 5, 10, 1, -1, 500, false));
+                PhoneGpsReceiver.Received first = receiver.latest();
+                assertEquals(1L, first.sequence);
+                assertEquals(9_500_000_000L, first.observationNanos());
+                previousConnection = first.connectionId;
+                time.addAndGet(1_000_000_000L);
+                send(socket, key, 2, fix(10, false));
+                assertSame(previousConnection, receiver.latest().connectionId);
+                assertEquals(2L, receiver.latest().sequence);
+            }
+            awaitCleared(receiver);
+            try (Socket socket = connect(receiver)) {
+                byte[] key = PhoneGpsProtocol.clientHandshake(secret, socket.getInputStream(), socket.getOutputStream());
+                send(socket, key, 1, fix(10, false));
+                assertNotSame(previousConnection, receiver.latest().connectionId);
+                assertEquals(1L, receiver.latest().sequence);
+            }
+        }
+    }
+
     @Test public void closingReceiverClearsReadingAndStopsListening() throws Exception {
         byte[] secret = PhoneGpsProtocol.random16();
         try (PhoneGpsReceiver receiver = receiver(secret, System::nanoTime);

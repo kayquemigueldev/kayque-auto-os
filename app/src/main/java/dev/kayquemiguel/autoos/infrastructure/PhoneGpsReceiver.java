@@ -23,9 +23,20 @@ public final class PhoneGpsReceiver implements Closeable {
     public static final class Received {
         public final PhoneGpsFix fix;
         public final long receivedAtNanos;
-        Received(PhoneGpsFix fix, long receivedAtNanos) {
+        public final long completedAtNanos, sequence;
+        public final Object connectionId;
+        Received(PhoneGpsFix fix, long receivedAtNanos, long completedAtNanos,
+                 long sequence, Object connectionId) {
             this.fix = fix;
             this.receivedAtNanos = receivedAtNanos;
+            this.completedAtNanos = completedAtNanos;
+            this.sequence = sequence;
+            this.connectionId = connectionId;
+        }
+
+        /** Approximate observation timestamp on the receiver's monotonic clock. */
+        public long observationNanos() {
+            return completedAtNanos - fix.ageMillis * 1_000_000L;
         }
         public long ageMillis(long nowNanos) {
             long elapsed = nowNanos - receivedAtNanos;
@@ -137,6 +148,7 @@ public final class PhoneGpsReceiver implements Closeable {
                     PhoneGpsProtocol.proof(secret, "server", server, client)));
 
             long lastSequence = 0;
+            Object connectionId = new Object();
             while (isActive()) {
                 long frameStartedAt = clock.nowNanos();
                 String line = PhoneGpsProtocol.readLine(in);
@@ -144,7 +156,8 @@ public final class PhoneGpsReceiver implements Closeable {
                 lastSequence = PhoneGpsProtocol.sequence(line);
                 synchronized (this) {
                     if (!active || owner != socket) return;
-                    latest = new Received(fix, frameStartedAt);
+                    latest = new Received(fix, frameStartedAt, clock.nowNanos(),
+                            lastSequence, connectionId);
                 }
                 PhoneGpsProtocol.writeLine(out, "OK");
             }

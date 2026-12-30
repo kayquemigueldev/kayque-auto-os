@@ -12,6 +12,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="@dimen/dashboard_header"
+        android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -32,6 +33,29 @@
             android:ellipsize="end"
             android:text="Kayque Auto OS"
             android:textColor="#EEEEF3"
+            android:textSize="@dimen/dashboard_heading"/>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/tripComputerButton"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="12dp"
+            android:minWidth="88dp"
+            android:minHeight="0dp"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="0dp"
+            android:paddingBottom="0dp"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:singleLine="true"
+            android:background="@drawable/auto_dock_button"
+            android:backgroundTint="@null"
+            app:backgroundTint="@null"
+            android:text="Viagem"
+            android:textAllCaps="false"
+            android:textColor="#B2FA42"
+            android:contentDescription="Computador de bordo, viagem"
             android:textSize="@dimen/dashboard_heading"/>
 
         <TextClock

@@ -7,6 +7,7 @@ import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -17,6 +18,7 @@ import dev.kayquemiguel.autoos.infrastructure.GpsSpeedDisplayState;
 import dev.kayquemiguel.autoos.infrastructure.GpsSpeedPolicy;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsBridge;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsReceiver;
+import dev.kayquemiguel.autoos.infrastructure.TripComputer;
 
 /** Foreground-only GPS subscription. Does not require an Internet connection. */
 public final class SpeedometerPanel implements LocationListener {
@@ -41,6 +43,10 @@ public final class SpeedometerPanel implements LocationListener {
     private final GpsSpeedDisplayState readings = new GpsSpeedDisplayState();
     private final PhoneGpsBridge phone = PhoneGpsBridge.get();
     private String lastStatus;
+    private final TripComputer trip;
+    private Object phoneConnection;
+    private long phoneSequence;
+    private boolean usingPhone;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -48,9 +54,20 @@ public final class SpeedometerPanel implements LocationListener {
 
             if (phone.isEnabled()) {
                 if (listening) release();
+                if (!usingPhone) {
+                    trip.interrupt();
+                    usingPhone = true;
+                }
                 displayPhoneReading();
-                handler.postDelayed(this, UPDATE_INTERVAL_MS);
+                // Poll faster than the Companion's approximately one-second frames.
+                handler.postDelayed(this, 250L);
                 return;
+            }
+            if (usingPhone) {
+                trip.interrupt();
+                usingPhone = false;
+                phoneConnection = null;
+                phoneSequence = 0L;
             }
             updateSubscription();
             long now = SystemClock.elapsedRealtimeNanos();
@@ -66,8 +83,9 @@ public final class SpeedometerPanel implements LocationListener {
         }
     };
 
-    public SpeedometerPanel(Activity screen, StatusListener statusListener) {
+    public SpeedometerPanel(Activity screen, StatusListener statusListener, TripComputer trip) {
         this.screen = screen;
+        this.trip = trip;
         this.statusListener = statusListener;
         locations = screen.getSystemService(LocationManager.class);
         speedText = screen.findViewById(R.id.speedText);
@@ -153,16 +171,32 @@ public final class SpeedometerPanel implements LocationListener {
 
         Integer kmh = GpsSpeedPolicy.toKilometersPerHour(fix, requestedAtNanos, now);
         readings.accept(kmh, timestamp, now);
+        boolean simulated = fix.isFromMockProvider() || "ranchu".equals(Build.HARDWARE)
+                || "goldfish".equals(Build.HARDWARE);
+        trip.accept(TripComputer.Source.CENTRAL, simulated,
+                kmh == null ? Double.NaN : fix.getSpeed(), timestamp, now);
         displayReading(now);
     }
 
     private void displayPhoneReading() {
         PhoneGpsReceiver.Received received = phone.latest();
         if (received == null) {
+            trip.interrupt();
             unavailable(phone.waitingStatus(screen));
             return;
         }
         Integer kmh = received.fix.speedKmh();
+        long now = SystemClock.elapsedRealtimeNanos();
+        if (received.connectionId != phoneConnection || received.sequence != phoneSequence) {
+            if (received.connectionId != phoneConnection || received.sequence != phoneSequence + 1) {
+                trip.interrupt();
+            }
+            phoneConnection = received.connectionId;
+            phoneSequence = received.sequence;
+            trip.accept(TripComputer.Source.PHONE, received.fix.simulated,
+                    kmh == null ? Double.NaN : received.fix.speedMps,
+                    received.observationNanos(), now);
+        }
         String suffix = received.fix.simulated ? " (teste)" : "";
         if (kmh == null) {
             unavailable("GPS celular sem velocidade" + suffix);
@@ -216,6 +250,7 @@ public final class SpeedometerPanel implements LocationListener {
     }
 
     private void release() {
+        if (!usingPhone) trip.interrupt();
         if (listening && locations != null) {
             try {
                 locations.removeUpdates(this);
@@ -230,6 +265,10 @@ public final class SpeedometerPanel implements LocationListener {
         active = false;
         handler.removeCallbacks(tick);
         phone.stop();
+        trip.interrupt();
+        phoneConnection = null;
+        phoneSequence = 0;
+        usingPhone = false;
         release();
         unavailable("Velocidade indisponível");
     }
