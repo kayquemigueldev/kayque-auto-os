@@ -26,6 +26,7 @@ import static org.junit.Assert.*;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.ViewMatchers.*;
 
@@ -109,17 +110,13 @@ public class NavigationInstrumentedTest {
 
     @Test public void navigationPreferenceAccessibleOnlyInSettings() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
-            onView(withId(R.id.navigationSettingsButton))
-                    .check(matches(withEffectiveVisibility(Visibility.INVISIBLE)));
             onView(withId(R.id.systemButton)).perform(click());
             onView(withId(R.id.navigationSettingsButton))
-                    .check(matches(isDisplayed()))
-                    .perform(click());
+                    .perform(scrollTo(), click());
             onView(withText("Escolher navegador")).check(matches(isDisplayed()));
             pressBack();
-            onView(withId(R.id.homeButton)).perform(click());
-            onView(withId(R.id.navigationSettingsButton))
-                    .check(matches(withEffectiveVisibility(Visibility.INVISIBLE)));
+            onView(withId(R.id.settingsBackButton)).perform(click());
+            onView(withId(R.id.homeButton)).check(matches(isSelected()));
         }
     }
 

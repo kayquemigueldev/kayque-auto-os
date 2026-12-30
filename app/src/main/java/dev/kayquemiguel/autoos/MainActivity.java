@@ -9,7 +9,10 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import dev.kayquemiguel.autoos.infrastructure.DashboardPreferences;
+import dev.kayquemiguel.autoos.ui.DashboardWindow;
 import dev.kayquemiguel.autoos.ui.MediaPanel;
+import dev.kayquemiguel.autoos.ui.SettingsActivity;
 import dev.kayquemiguel.autoos.ui.NavigationPanel;
 import dev.kayquemiguel.autoos.ui.RadioPanel;
 import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
@@ -48,6 +51,7 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
+    private DashboardPreferences preferences;
     private WeatherPanel weather;
     private SpeedometerPanel speedometer;
     private MediaPanel media;
@@ -63,6 +67,7 @@ public class MainActivity extends AppCompatActivity {
 
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_main);
+        preferences = new DashboardPreferences(this);
         weather = new WeatherPanel(this);
         media = new MediaPanel(this);
         navigation = new NavigationPanel(this);
@@ -101,25 +106,6 @@ public class MainActivity extends AppCompatActivity {
                 }
         );
 
-        findViewById(R.id.homeSettingsButton)
-                .setOnClickListener(v -> {
-                    try {
-                        startActivity(new android.content.Intent(
-                                android.provider.Settings.ACTION_HOME_SETTINGS
-                        ));
-                    } catch (android.content.ActivityNotFoundException e) {
-                        startActivity(new android.content.Intent(
-                                android.provider.Settings.ACTION_SETTINGS
-                        ));
-                    }
-                });
-
-        findViewById(R.id.navigationSettingsButton)
-                .setOnClickListener(v -> navigation.chooseDefault());
-
-        findViewById(R.id.radioSettingsButton)
-                .setOnClickListener(v -> radio.chooseDefault());
-
         findViewById(R.id.appsButton)
                 .setOnClickListener(v -> startActivity(
                         new android.content.Intent(
@@ -155,15 +141,16 @@ public class MainActivity extends AppCompatActivity {
                 });
 
         findViewById(R.id.systemButton)
-                .setOnClickListener(v -> showModule(
-                        "Sistema",
-                        "Kayque Auto OS v0.1"
-                ));
+                .setOnClickListener(v -> {
+                    showModule("Dashboard", speedStatus);
+                    startActivity(new android.content.Intent(this, SettingsActivity.class));
+                });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        applyAppearance();
         weather.start();
         speedometer.start();
         media.start();
@@ -186,22 +173,15 @@ public class MainActivity extends AppCompatActivity {
 
         super.onWindowFocusChanged(hasFocus);
 
-        if (hasFocus) {
-            androidx.core.view.WindowInsetsControllerCompat controller =
-                    WindowCompat.getInsetsController(
-                            getWindow(),
-                            findViewById(R.id.dashboardRoot)
-                    );
-
-            controller.setSystemBarsBehavior(
-                    androidx.core.view.WindowInsetsControllerCompat
-                            .BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            );
-
-            controller.hide(
-                    WindowInsetsCompat.Type.systemBars()
-            );
+        if (hasFocus && preferences != null) {
+            applyAppearance();
         }
+    }
+
+    private void applyAppearance() {
+        DashboardWindow.apply(this, preferences);
+        findViewById(R.id.carHero).setVisibility(preferences.isCarVisible()
+                ? android.view.View.VISIBLE : android.view.View.GONE);
     }
 
     @Override
@@ -226,24 +206,6 @@ public class MainActivity extends AppCompatActivity {
         moduleTitle.setText(title);
         moduleDescription.setText(description);
 
-        findViewById(R.id.homeSettingsButton).setVisibility(
-                "Sistema".equals(title)
-                        ? android.view.View.VISIBLE
-                        : android.view.View.INVISIBLE
-        );
-
-        findViewById(R.id.navigationSettingsButton).setVisibility(
-                "Sistema".equals(title)
-                        ? android.view.View.VISIBLE
-                        : android.view.View.INVISIBLE
-        );
-
-        findViewById(R.id.radioSettingsButton).setVisibility(
-                "Sistema".equals(title)
-                        ? android.view.View.VISIBLE
-                        : android.view.View.GONE
-        );
-
         switch (title) {
             case "Navegação":
                 selectDock(R.id.navigationButton);
@@ -253,9 +215,6 @@ public class MainActivity extends AppCompatActivity {
                 break;
             case "Rádio":
                 selectDock(R.id.radioButton);
-                break;
-            case "Sistema":
-                selectDock(R.id.systemButton);
                 break;
             default:
                 selectDock(R.id.homeButton);
