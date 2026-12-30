@@ -66,9 +66,19 @@ public class ResponsiveDashboardInstrumentedTest {
 
             int[] common = {R.id.carHero, R.id.speedText, R.id.moduleDescription, R.id.weatherIcon,
                     R.id.temperatureText, R.id.weatherStatus, R.id.dateText, R.id.mediaArtwork,
-                    R.id.mediaSource, R.id.mediaTitle, R.id.homeButton, R.id.navigationButton,
+                    R.id.mediaSource, R.id.mediaTitle, R.id.tripComputerButton, R.id.homeButton, R.id.navigationButton,
                     R.id.mediaButton, R.id.appsButton, R.id.radioButton, R.id.systemButton};
             for (int id : common) assertNotClipped(root.findViewById(id), root);
+            TextView trip = root.findViewById(R.id.tripComputerButton);
+            assertTrue("Trip label fits vertically",
+                    trip.getLayout() != null && trip.getLayout().getHeight()
+                            <= trip.getHeight() - trip.getCompoundPaddingTop()
+                            - trip.getCompoundPaddingBottom());
+            assertTrue("Trip label fits horizontally",
+                    trip.getLayout().getLineCount() == 1
+                            && trip.getLayout().getLineWidth(0)
+                            <= trip.getWidth() - trip.getCompoundPaddingLeft()
+                            - trip.getCompoundPaddingRight());
             if (needsAccess) {
                 assertNotClipped(root.findViewById(R.id.mediaAccessButton), root);
             } else {

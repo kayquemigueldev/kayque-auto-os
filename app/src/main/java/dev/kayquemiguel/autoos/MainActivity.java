@@ -16,6 +16,8 @@ import dev.kayquemiguel.autoos.ui.SettingsActivity;
 import dev.kayquemiguel.autoos.ui.NavigationPanel;
 import dev.kayquemiguel.autoos.ui.RadioPanel;
 import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
+import dev.kayquemiguel.autoos.ui.TripComputerPanel;
+import dev.kayquemiguel.autoos.infrastructure.TripComputer;
 import dev.kayquemiguel.autoos.ui.WeatherPanel;
 
 public class MainActivity extends AppCompatActivity {
@@ -54,6 +56,8 @@ public class MainActivity extends AppCompatActivity {
     private DashboardPreferences preferences;
     private WeatherPanel weather;
     private SpeedometerPanel speedometer;
+    private final TripComputer trip = new TripComputer();
+    private TripComputerPanel tripPanel;
     private MediaPanel media;
     private NavigationPanel navigation;
     private RadioPanel radio;
@@ -81,7 +85,9 @@ public class MainActivity extends AppCompatActivity {
             if ("Dashboard".contentEquals(moduleTitle.getText())) {
                 moduleDescription.setText(status);
             }
-        });
+        }, trip);
+        tripPanel = new TripComputerPanel(this, trip);
+        findViewById(R.id.tripComputerButton).setOnClickListener(v -> tripPanel.show());
 
         ViewCompat.setOnApplyWindowInsetsListener(
                 findViewById(R.id.dashboardRoot),
@@ -161,6 +167,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         dateHandler.removeCallbacks(dateUpdater);
         media.stop();
+        tripPanel.close();
         speedometer.stop();
         weather.stop();
         super.onPause();
