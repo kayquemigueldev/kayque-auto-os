@@ -26,9 +26,9 @@ import dev.kayquemiguel.autoos.infrastructure.DashboardPreferences;
 public final class SettingsActivity extends AppCompatActivity {
     private DashboardPreferences preferences;
     private AudioManager audio;
-    private Switch systemBrightness, fullscreen, carVisible;
+    private Switch systemBrightness, visualBrightness, fullscreen, carVisible;
     private SeekBar brightness, volume;
-    private TextView brightnessValue, volumeValue;
+    private TextView brightnessValue, brightnessModeHint, volumeValue;
     private boolean rendering;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +61,8 @@ public final class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.radioSettingsButton).setOnClickListener(v -> radio.chooseDefault());
 
         systemBrightness = findViewById(R.id.systemBrightnessSwitch);
+        visualBrightness = findViewById(R.id.visualBrightnessSwitch);
+        brightnessModeHint = findViewById(R.id.brightnessModeHint);
         fullscreen = findViewById(R.id.fullscreenSwitch);
         carVisible = findViewById(R.id.carVisibleSwitch);
         brightness = findViewById(R.id.brightnessSlider);
@@ -73,6 +75,11 @@ public final class SettingsActivity extends AppCompatActivity {
             if (rendering) return;
             preferences.setBrightness(checked ? DashboardPreferences.SYSTEM_BRIGHTNESS
                     : brightness.getProgress() + DashboardPreferences.MIN_BRIGHTNESS);
+            renderAppearance();
+        });
+        visualBrightness.setOnCheckedChangeListener((button, checked) -> {
+            if (rendering) return;
+            preferences.setVisualBrightnessEnabled(checked);
             renderAppearance();
         });
         fullscreen.setOnCheckedChangeListener((button, checked) -> {
@@ -139,6 +146,12 @@ public final class SettingsActivity extends AppCompatActivity {
         boolean followSystem = value == DashboardPreferences.SYSTEM_BRIGHTNESS;
         systemBrightness.setChecked(followSystem);
         brightness.setEnabled(!followSystem);
+        visualBrightness.setChecked(preferences.isVisualBrightnessEnabled());
+        visualBrightness.setEnabled(!followSystem);
+        brightnessModeHint.setText(followSystem ? "Desative o brilho do sistema para ajustar."
+                : preferences.isVisualBrightnessEnabled()
+                ? "Escurece apenas os aplicativos do Kayque Auto OS."
+                : "Controla o brilho da janela pelo Android.");
         brightness.setProgress((followSystem ? DashboardPreferences.DEFAULT_MANUAL_BRIGHTNESS : value)
                 - DashboardPreferences.MIN_BRIGHTNESS);
         brightnessValue.setText(followSystem ? "Sistema" : value + "%");
