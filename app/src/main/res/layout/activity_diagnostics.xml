@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/diagnosticRoot" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/auto_background" android:padding="12dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/diagnosticBackButton"
+            style="@style/AutoSettingsAction" android:layout_width="88dp" android:gravity="center"
+            android:text="Voltar" android:textColor="#B2FA42" android:layout_marginEnd="8dp"/>
+        <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:text="Diagnóstico" android:textColor="#EEEEF3" android:textSize="22sp" android:textStyle="bold"/>
+        <androidx.appcompat.widget.AppCompatButton android:id="@+id/diagnosticCopyButton"
+            style="@style/AutoSettingsAction" android:layout_width="140dp" android:gravity="center"
+            android:text="Copiar relatório"/>
+    </LinearLayout>
+    <ScrollView android:id="@+id/diagnosticScroll" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="8dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <LinearLayout style="@style/AutoSettingsCard">
+                <TextView style="@style/AutoSettingsSectionTitle" android:text="GPS e satélites"/>
+                <TextView android:id="@+id/diagnosticGpsText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#EEEEF3" android:textSize="15sp" android:lineSpacingExtra="3dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/diagnosticRestartButton" style="@style/AutoSettingsAction" android:text="Reiniciar teste GPS" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/diagnosticGpsPermissionButton" style="@style/AutoSettingsAction" android:text="Permitir localização precisa" />
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/diagnosticGpsSettingsButton" style="@style/AutoSettingsAction" android:text="Ajustes de localização" />
+            </LinearLayout>
+            <LinearLayout style="@style/AutoSettingsCard">
+                <TextView style="@style/AutoSettingsSectionTitle" android:text="Central Android"/>
+                <TextView android:id="@+id/diagnosticDeviceText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#EEEEF3" android:textSize="15sp" android:lineSpacingExtra="3dp"/>
+
+            </LinearLayout>
+            <LinearLayout style="@style/AutoSettingsCard">
+                <TextView style="@style/AutoSettingsSectionTitle" android:text="Bluetooth"/>
+                <TextView android:id="@+id/diagnosticBluetoothText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#EEEEF3" android:textSize="15sp" android:lineSpacingExtra="3dp"/>
+                <androidx.appcompat.widget.AppCompatButton android:id="@+id/diagnosticBluetoothPermissionButton" style="@style/AutoSettingsAction" android:text="Permitir acesso ao Bluetooth" />
+            </LinearLayout>
+            <LinearLayout style="@style/AutoSettingsCard">
+                <TextView style="@style/AutoSettingsSectionTitle" android:text="Rede"/>
+                <TextView android:id="@+id/diagnosticNetworkText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#EEEEF3" android:textSize="15sp" android:lineSpacingExtra="3dp"/>
+
+            </LinearLayout>
+            <LinearLayout style="@style/AutoSettingsCard">
+                <TextView style="@style/AutoSettingsSectionTitle" android:text="Mídia"/>
+                <TextView android:id="@+id/diagnosticMediaText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#EEEEF3" android:textSize="15sp" android:lineSpacingExtra="3dp"/>
+
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>
