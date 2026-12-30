@@ -58,11 +58,34 @@ public class NavigationInstrumentedTest {
 
     @Test public void includesOtherGeoHandlersAndDeduplicatesPackages() {
         AppEntry first = app("Map A", "example.maps");
+        AppEntry second = new AppEntry("Map B", "example.maps", "example.maps.Other");
         List<AppEntry> result = NavigationCatalog.selectCandidates(Arrays.asList(
-                first, new AppEntry("Map B", "example.maps", "example.maps.Other"),
-                app("Unrelated", "example.other")), Collections.singleton("example.maps"));
+                first, second, app("Unrelated", "example.other")),
+                new java.util.HashSet<>(Arrays.asList(component(first), component(second))));
         assertEquals(1, result.size());
         assertSame(first, result.get(0));
+    }
+
+    @Test public void prefersGeoLauncherOverBluetoothAndRadioInSamePackage() {
+        AppEntry bt = new AppEntry("Bluetooth", "vendor.center", "vendor.BT");
+        AppEntry radio = new AppEntry("Radio", "vendor.center", "vendor.Radio");
+        AppEntry nav = new AppEntry("Navigation", "vendor.center", "vendor.Nav");
+        assertEquals(Collections.singletonList(nav), NavigationCatalog.selectCandidates(
+                Arrays.asList(bt, radio, nav), Collections.singleton(component(nav))));
+    }
+
+    @Test public void supportsDeepLinkActivitySeparateFromSingleLauncher() {
+        AppEntry nav = app("Map", "vendor.maps");
+        assertEquals(Collections.singletonList(nav), NavigationCatalog.selectCandidates(
+                Collections.singletonList(nav),
+                Collections.singleton(new ComponentName("vendor.maps", "vendor.GeoLink"))));
+    }
+
+    @Test public void doesNotGuessLauncherForUnknownAmbiguousGeoPackage() {
+        AppEntry bt = new AppEntry("Bluetooth", "vendor.center", "vendor.BT");
+        AppEntry nav = new AppEntry("Navigation", "vendor.center", "vendor.Nav");
+        assertTrue(NavigationCatalog.selectCandidates(Arrays.asList(bt, nav),
+                Collections.singleton(new ComponentName("vendor.center", "vendor.GeoLink"))).isEmpty());
     }
 
     @Test public void savesPreferenceAcrossInstancesAndAllowsReset() {
@@ -122,6 +145,10 @@ public class NavigationInstrumentedTest {
 
     private Context getContext() {
         return InstrumentationRegistry.getInstrumentation().getTargetContext();
+    }
+
+    private ComponentName component(AppEntry entry) {
+        return new ComponentName(entry.getPackageName(), entry.getActivityName());
     }
 
     private AppEntry app(String label, String packageName) {

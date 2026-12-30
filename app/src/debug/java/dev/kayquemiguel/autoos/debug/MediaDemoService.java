@@ -10,6 +10,7 @@ import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.IBinder;
+import android.view.KeyEvent;
 
 /** Shell-only debug fixture. Publishes synthetic metadata and responds to controls, without audio. */
 public final class MediaDemoService extends Service {
@@ -17,20 +18,46 @@ public final class MediaDemoService extends Service {
     private MediaSession session;
     private int track;
     private boolean playing;
+    private boolean keysOnly;
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && intent.hasExtra("keysOnly"))
+            keysOnly = intent.getBooleanExtra("keysOnly", false);
         if (session == null) {
             session = new MediaSession(this, "KayqueAutoOSDemo");
             session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS
                     | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
             session.setCallback(new MediaSession.Callback() {
-                @Override public void onPlay() { playing = true; publishState(); }
-                @Override public void onPause() { playing = false; publishState(); }
+                @Override public boolean onMediaButtonEvent(Intent intent) {
+                    if (!keysOnly) return super.onMediaButtonEvent(intent);
+                    KeyEvent event = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                    if (event == null) return false;
+                    int key = event.getKeyCode();
+                    if (key != KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE && key != KeyEvent.KEYCODE_MEDIA_NEXT
+                            && key != KeyEvent.KEYCODE_MEDIA_PREVIOUS) return false;
+                    if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                        if (key == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+                            playing = !playing;
+                            publishState();
+                        } else if (key == KeyEvent.KEYCODE_MEDIA_NEXT) {
+                            track = (track + 1) % 3;
+                            publishTrack();
+                        } else {
+                            track = (track + 2) % 3;
+                            publishTrack();
+                        }
+                    }
+                    return true;
+                }
+                @Override public void onPlay() { if (!keysOnly) { playing = true; publishState(); } }
+                @Override public void onPause() { if (!keysOnly) { playing = false; publishState(); } }
                 @Override public void onSkipToNext() {
+                    if (keysOnly) return;
                     track = (track + 1) % 3;
                     publishTrack();
                 }
                 @Override public void onSkipToPrevious() {
+                    if (keysOnly) return;
                     track = (track + 2) % 3;
                     publishTrack();
                 }
@@ -39,6 +66,7 @@ public final class MediaDemoService extends Service {
             publishState();
             session.setActive(true);
         }
+        publishState();
         return START_NOT_STICKY;
     }
 
@@ -60,7 +88,7 @@ public final class MediaDemoService extends Service {
 
     private void publishState() {
         session.setPlaybackState(new PlaybackState.Builder()
-                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                .setActions(keysOnly ? 0L : PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                         | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
                         | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                 .setState(playing ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,

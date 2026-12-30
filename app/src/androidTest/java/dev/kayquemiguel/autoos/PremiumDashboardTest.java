@@ -54,6 +54,7 @@ public class PremiumDashboardTest {
                      ActivityScenario.launch(MainActivity.class)) {
 
             onView(withId(R.id.mediaButton)).perform(click());
+            androidx.test.espresso.Espresso.pressBack();
 
             onView(withId(R.id.homeButton)).perform(click());
 

@@ -15,19 +15,24 @@ import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.view.KeyEvent;
 import android.view.View;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import dev.kayquemiguel.autoos.R;
 import dev.kayquemiguel.autoos.infrastructure.MediaAccessService;
 import dev.kayquemiguel.autoos.infrastructure.MediaSessionPolicy;
+import dev.kayquemiguel.autoos.infrastructure.MediaControlPolicy;
+import dev.kayquemiguel.autoos.infrastructure.MediaSourcePreferences;
 
 public final class MediaPanel {
 
@@ -35,6 +40,8 @@ public final class MediaPanel {
     private final Activity screen;
     private final MediaSessionManager manager;
     private final ComponentName listener;
+    private final MediaSourcePreferences preferences;
+    private final BluetoothPlayerPanel bluetoothPlayer;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final ImageView artwork;
@@ -72,6 +79,8 @@ public final class MediaPanel {
         this.screen = screen;
         manager = screen.getSystemService(MediaSessionManager.class);
         listener = new ComponentName(screen, MediaAccessService.class);
+        preferences = new MediaSourcePreferences(screen);
+        bluetoothPlayer = new BluetoothPlayerPanel(screen);
 
         artwork = screen.findViewById(R.id.mediaArtwork);
         source = screen.findViewById(R.id.mediaSource);
@@ -84,10 +93,87 @@ public final class MediaPanel {
         transportRow = screen.findViewById(R.id.mediaTransport);
 
         accessButton.setOnClickListener(v -> requestAccess());
-        previous.setOnClickListener(v -> transport(PlaybackState.ACTION_SKIP_TO_PREVIOUS));
-        next.setOnClickListener(v -> transport(PlaybackState.ACTION_SKIP_TO_NEXT));
-        play.setOnClickListener(v -> togglePlayback());
+        previous.setOnClickListener(v -> send(PlaybackState.ACTION_SKIP_TO_PREVIOUS));
+        next.setOnClickListener(v -> send(PlaybackState.ACTION_SKIP_TO_NEXT));
+        play.setOnClickListener(v -> send(PlaybackState.ACTION_PLAY_PAUSE));
         unavailable("Mídia indisponível", false);
+    }
+
+    public void showOptions() {
+        String preferred = preferences.getSourcePackage();
+        String sourceLabel = preferred == null ? "Automática" : appLabel(preferred);
+        String controlLabel = selected == null ? "Sem sessão ativa"
+                : preferences.usesKeys(selected.getPackageName()) ? "Teclas de mídia" : "Padrão";
+        String[] options = {"Abrir player Bluetooth", "Escolher player Bluetooth",
+                "Fonte: " + sourceLabel, "Controle: " + controlLabel, "Acesso à mídia"};
+        new AlertDialog.Builder(screen)
+                .setTitle("Mídia e Bluetooth")
+                .setItems(options, (dialog, which) -> {
+                    switch (which) {
+                        case 0: bluetoothPlayer.openDefaultOrChoose(); break;
+                        case 1: bluetoothPlayer.chooseDefault(); break;
+                        case 2: chooseSource(); break;
+                        case 3: chooseControl(); break;
+                        case 4: requestAccess(); break;
+                        default: break;
+                    }
+                })
+                .setNegativeButton("Fechar", null)
+                .show();
+    }
+
+    private void chooseSource() {
+        Set<String> packages = new LinkedHashSet<>();
+        String preferred = preferences.getSourcePackage();
+        if (preferred != null) packages.add(preferred);
+        if (manager != null) {
+            try {
+                List<MediaController> sessions = manager.getActiveSessions(listener);
+                if (sessions != null) for (MediaController controller : sessions)
+                    packages.add(controller.getPackageName());
+            } catch (SecurityException | IllegalStateException failure) {
+                Toast.makeText(screen, "Acesso às sessões indisponível.", Toast.LENGTH_SHORT).show();
+            }
+        }
+        List<String> sources = new ArrayList<>(packages);
+        String[] labels = new String[sources.size() + 1];
+        labels[0] = "Automática";
+        int[] choice = {0};
+        for (int i = 0; i < sources.size(); i++) {
+            String pkg = sources.get(i);
+            labels[i + 1] = appLabel(pkg) + "\n" + pkg;
+            if (pkg.equals(preferred)) choice[0] = i + 1;
+        }
+        new AlertDialog.Builder(screen)
+                .setTitle("Fonte de mídia")
+                .setSingleChoiceItems(labels, choice[0], (dialog, which) -> choice[0] = which)
+                .setNegativeButton("Cancelar", null)
+                .setPositiveButton("Salvar", (dialog, which) -> {
+                    preferences.setSourcePackage(choice[0] == 0 ? null : sources.get(choice[0] - 1));
+                    refresh();
+                }).show();
+    }
+
+    private void chooseControl() {
+        if (selected == null) {
+            Toast.makeText(screen, "Abra o player e inicie uma mídia primeiro.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String pkg = selected.getPackageName();
+        new AlertDialog.Builder(screen)
+                .setTitle("Controle: " + appLabel(pkg))
+                .setMessage("O modo padrão usa os comandos informados pelo player. "
+                        + "Teclas de mídia é uma alternativa experimental, enviada somente à sessão deste aplicativo. "
+                        + "O player pode ignorar as teclas.")
+                .setNegativeButton("Cancelar", null)
+                .setNeutralButton("Padrão", (dialog, which) -> {
+                    preferences.setUsesKeys(pkg, false);
+                    renderCurrent();
+                })
+                .setPositiveButton("Teclas de mídia", (dialog, which) -> {
+                    preferences.setUsesKeys(pkg, true);
+                    renderCurrent();
+                }).show();
     }
 
     private void requestAccess() {
@@ -133,8 +219,8 @@ public final class MediaPanel {
             int bestRank = -1;
             if (sessions != null) {
                 for (MediaController controller : sessions) {
-                    int rank = MediaSessionPolicy.rank(
-                            controller.getPlaybackState(), controller.getMetadata());
+                    int rank = MediaControlPolicy.rank(preferences.getSourcePackage(),
+                            controller.getPackageName(), controller.getPlaybackState(), controller.getMetadata());
                     if (rank > bestRank) {
                         best = controller;
                         bestRank = rank;
@@ -143,7 +229,8 @@ public final class MediaPanel {
             }
             if (best == null) {
                 detach();
-                unavailable("Nenhuma mídia ativa", false);
+                unavailable(preferences.getSourcePackage() == null
+                        ? "Nenhuma mídia ativa" : "Fonte indisponível", false);
                 return;
             }
 
@@ -152,8 +239,8 @@ public final class MediaPanel {
                 selected = best;
                 selectedLabel = appLabel(best.getPackageName());
                 selected.registerCallback(callback, handler);
-                renderCurrent();
             }
+            renderCurrent();
         } catch (SecurityException failure) {
             detach();
             unavailable("Acesso necessário", true);
@@ -184,7 +271,8 @@ public final class MediaPanel {
         if (!active || selected == null) return;
         MediaMetadata metadata = selected.getMetadata();
         PlaybackState state = selected.getPlaybackState();
-        source.setText(selectedLabel);
+        boolean keys = preferences.usesKeys(selected.getPackageName());
+        source.setText(selectedLabel + (keys ? " · Teclas" : ""));
         String track = MediaSessionPolicy.title(metadata);
         String performer = MediaSessionPolicy.artist(metadata);
         title.setText(track.isEmpty() ? "Faixa não informada" : track);
@@ -196,15 +284,17 @@ public final class MediaPanel {
 
         boolean playing = MediaSessionPolicy.isPlaying(state);
         play.setImageResource(playing ? R.drawable.ic_auto_pause : R.drawable.ic_auto_play);
-        play.setContentDescription(playing ? "Pausar" : "Reproduzir");
+        play.setContentDescription(keys ? "Reproduzir ou pausar (tecla de mídia)"
+                : playing ? "Pausar" : "Reproduzir");
         setTransportEnabled(
-                MediaSessionPolicy.supports(state, PlaybackState.ACTION_SKIP_TO_PREVIOUS),
-                MediaSessionPolicy.canToggle(state),
-                MediaSessionPolicy.supports(state, PlaybackState.ACTION_SKIP_TO_NEXT));
+                MediaControlPolicy.command(state, PlaybackState.ACTION_SKIP_TO_PREVIOUS, keys) != MediaControlPolicy.Command.NONE,
+                MediaControlPolicy.command(state, PlaybackState.ACTION_PLAY_PAUSE, keys) != MediaControlPolicy.Command.NONE,
+                MediaControlPolicy.command(state, PlaybackState.ACTION_SKIP_TO_NEXT, keys) != MediaControlPolicy.Command.NONE);
     }
 
     private void unavailable(String message, boolean needsAccess) {
-        source.setText("Mídia");
+        String preferred = preferences.getSourcePackage();
+        source.setText(preferred != null && !needsAccess ? appLabel(preferred) : "Mídia");
         title.setText(message);
         artist.setText("");
         artist.setVisibility(View.GONE);
@@ -245,36 +335,45 @@ public final class MediaPanel {
         button.setAlpha(enabled ? 1f : 0.35f);
     }
 
-    private void transport(long action) {
+    private void send(long action) {
         if (!active || selected == null) return;
-        PlaybackState state = selected.getPlaybackState();
-        if (!MediaSessionPolicy.supports(state, action)) return;
-        try {
-            if (action == PlaybackState.ACTION_SKIP_TO_NEXT) {
-                selected.getTransportControls().skipToNext();
-            } else if (action == PlaybackState.ACTION_SKIP_TO_PREVIOUS) {
-                selected.getTransportControls().skipToPrevious();
-            }
-        } catch (IllegalStateException | SecurityException failure) {
+        MediaController target = selected;
+        String preferred = preferences.getSourcePackage();
+        if (preferred != null && !preferred.equals(target.getPackageName())) {
             refresh();
+            return;
         }
-    }
-
-    private void togglePlayback() {
-        if (!active || selected == null) return;
-        PlaybackState state = selected.getPlaybackState();
-        if (!MediaSessionPolicy.canToggle(state)) return;
         try {
-            if (MediaSessionPolicy.isPlaying(state)
-                    && MediaSessionPolicy.supports(state, PlaybackState.ACTION_PAUSE)) {
-                selected.getTransportControls().pause();
-            } else if (!MediaSessionPolicy.isPlaying(state)
-                    && MediaSessionPolicy.supports(state, PlaybackState.ACTION_PLAY)) {
-                selected.getTransportControls().play();
-            } else if (MediaSessionPolicy.supports(state, PlaybackState.ACTION_PLAY_PAUSE)) {
-                // Some sessions only advertise a combined media key.
-                selected.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
-                selected.dispatchMediaButtonEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+            // Confirm this exact token is still active. Never redirect the same tap to a different session.
+            List<MediaController> sessions = manager == null ? null : manager.getActiveSessions(listener);
+            boolean available = false;
+            if (sessions != null) for (MediaController controller : sessions) {
+                if (target.getSessionToken().equals(controller.getSessionToken())) {
+                    available = true;
+                    break;
+                }
+            }
+            if (!available) {
+                refresh();
+                return;
+            }
+            PlaybackState state = target.getPlaybackState();
+            boolean keys = preferences.usesKeys(target.getPackageName());
+            MediaControlPolicy.Command command = MediaControlPolicy.command(state, action, keys);
+            if (command == MediaControlPolicy.Command.NONE) return;
+            if (command == MediaControlPolicy.Command.KEY) {
+                if (!MediaControlPolicy.sendKey(target, action))
+                    Toast.makeText(screen, "A sessão não aceitou o envio da tecla.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (action == PlaybackState.ACTION_SKIP_TO_NEXT) {
+                target.getTransportControls().skipToNext();
+            } else if (action == PlaybackState.ACTION_SKIP_TO_PREVIOUS) {
+                target.getTransportControls().skipToPrevious();
+            } else if (MediaSessionPolicy.isPlaying(state)) {
+                target.getTransportControls().pause();
+            } else {
+                target.getTransportControls().play();
             }
         } catch (IllegalStateException | SecurityException failure) {
             refresh();

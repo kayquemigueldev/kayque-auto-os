@@ -70,6 +70,7 @@
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/navigationSettingsButton" style="@style/AutoSettingsAction" android:text="Navegador padrão"/>
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/radioSettingsButton" style="@style/AutoSettingsAction" android:text="Rádio padrão"/>
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/homeSettingsButton" style="@style/AutoSettingsAction" android:text="Launcher padrão"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/bluetoothPlayerSettingsButton" style="@style/AutoSettingsAction" android:text="Player Bluetooth"/>
                     <androidx.appcompat.widget.AppCompatButton android:id="@+id/mediaSettingsButton" style="@style/AutoSettingsAction" android:text="Acesso à mídia"/>
                 </LinearLayout>
             </LinearLayout>
