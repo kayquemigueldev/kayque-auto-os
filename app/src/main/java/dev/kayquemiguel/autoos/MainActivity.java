@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import dev.kayquemiguel.autoos.ui.MediaPanel;
 import dev.kayquemiguel.autoos.ui.NavigationPanel;
+import dev.kayquemiguel.autoos.ui.RadioPanel;
 import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
 import dev.kayquemiguel.autoos.ui.WeatherPanel;
 
@@ -51,6 +52,7 @@ public class MainActivity extends AppCompatActivity {
     private SpeedometerPanel speedometer;
     private MediaPanel media;
     private NavigationPanel navigation;
+    private RadioPanel radio;
     private String speedStatus = "Velocidade indisponível";
     private TextView moduleTitle;
     private TextView moduleDescription;
@@ -64,6 +66,7 @@ public class MainActivity extends AppCompatActivity {
         weather = new WeatherPanel(this);
         media = new MediaPanel(this);
         navigation = new NavigationPanel(this);
+        radio = new RadioPanel(this);
 
         moduleTitle = findViewById(R.id.moduleTitle);
         moduleDescription = findViewById(R.id.moduleDescription);
@@ -114,6 +117,9 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.navigationSettingsButton)
                 .setOnClickListener(v -> navigation.chooseDefault());
 
+        findViewById(R.id.radioSettingsButton)
+                .setOnClickListener(v -> radio.chooseDefault());
+
         findViewById(R.id.appsButton)
                 .setOnClickListener(v -> startActivity(
                         new android.content.Intent(
@@ -143,10 +149,10 @@ public class MainActivity extends AppCompatActivity {
                 ));
 
         findViewById(R.id.radioButton)
-                .setOnClickListener(v -> showModule(
-                        "Rádio",
-                        "Integração com rádio pendente."
-                ));
+                .setOnClickListener(v -> {
+                    showModule("Rádio", "Aplicativo de rádio");
+                    radio.openDefaultOrChoose();
+                });
 
         findViewById(R.id.systemButton)
                 .setOnClickListener(v -> showModule(
@@ -230,6 +236,12 @@ public class MainActivity extends AppCompatActivity {
                 "Sistema".equals(title)
                         ? android.view.View.VISIBLE
                         : android.view.View.INVISIBLE
+        );
+
+        findViewById(R.id.radioSettingsButton).setVisibility(
+                "Sistema".equals(title)
+                        ? android.view.View.VISIBLE
+                        : android.view.View.GONE
         );
 
         switch (title) {

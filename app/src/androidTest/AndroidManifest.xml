@@ -15,5 +15,14 @@
                 <data android:scheme="geo"/>
             </intent-filter>
         </activity>
+        <activity
+            android:name="dev.kayquemiguel.autoos.fixture.RadioFixtureActivity"
+            android:exported="true"
+            android:label="Rádio de teste">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
     </application>
 </manifest>
