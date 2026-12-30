@@ -41,6 +41,16 @@
             </intent-filter>
         </activity>
         <activity android:name=".ui.AppsActivity" android:exported="false"/>
+
+        <service
+            android:name=".infrastructure.MediaAccessService"
+            android:label="Kayque Auto OS - Mídia"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>
