@@ -51,7 +51,8 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
-        <activity android:name=".ui.AppsActivity" android:exported="false"/>
+        <activity android:name=".ui.AppsActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize|stateAlwaysHidden"/>
         <activity android:name=".ui.DiagnosticsActivity" android:exported="false"
             android:theme="@style/Theme.KayqueAutoOS.Settings"/>
         <activity

@@ -1,47 +1,117 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/appsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#0D121B"
-    android:padding="16dp">
+    android:background="@drawable/auto_background"
+    android:padding="@dimen/dashboard_padding"
+    android:focusableInTouchMode="true">
 
-    <Button
-        android:id="@+id/backButton"
-        android:layout_width="120dp"
-        android:layout_height="48dp"
-        android:text="Voltar"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:background="@drawable/dashboard_button"
-        android:backgroundTint="@null"/>
-
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="Aplicativos"
-        android:textColor="#F2F5FA"
-        android:textStyle="bold"
-        android:textSize="24sp"/>
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/backButton"
+            style="@style/AutoAppLibraryButton"
+            android:layout_width="80dp"
+            android:text="Voltar"
+            android:textColor="#B2FA42"/>
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="Aplicativos"
+            android:textColor="#EEEEF3"
+            android:textStyle="bold"
+            android:textSize="@dimen/dashboard_heading"/>
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/appsAll"
+            style="@style/AutoAppLibraryButton"
+            android:layout_width="76dp"
+            android:layout_marginEnd="4dp"
+            android:text="Todos"/>
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/appsFavorites"
+            style="@style/AutoAppLibraryButton"
+            android:layout_width="100dp"
+            android:text="Favoritos"/>
+    </LinearLayout>
 
-    <ListView
-        android:id="@+id/appsList"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/appsSearch"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/auto_settings_card"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="0dp"
+            android:paddingBottom="0dp"
+            android:gravity="center_vertical"
+            android:textColor="#EEEEF3"
+            android:textColorHint="#AAA8B5"
+            android:textSize="16sp"
+            android:hint="Buscar aplicativo"
+            android:singleLine="true"
+            android:inputType="text"
+            android:imeOptions="actionSearch|flagNoExtractUi"
+            android:maxLength="100"/>
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/appsClearSearch"
+            style="@style/AutoAppLibraryButton"
+            android:layout_width="48dp"
+            android:layout_marginStart="4dp"
+            android:text="×"
+            android:textSize="22sp"
+            android:contentDescription="Limpar busca"/>
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/appsOrder"
+            style="@style/AutoAppLibraryButton"
+            android:layout_width="116dp"
+            android:layout_marginStart="4dp"
+            android:text="Ordem ▾"/>
+    </LinearLayout>
+
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="12dp"
-        android:divider="#243447"
-        android:dividerHeight="1dp"/>
-
-    <TextView
-        android:id="@+id/appsEmpty"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Nenhum aplicativo disponível."
-        android:textColor="#A6B3C5"
-        android:visibility="gone"/>
-
+        android:layout_marginTop="8dp">
+        <GridView
+            android:id="@+id/appsGrid"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:columnWidth="132dp"
+            android:numColumns="auto_fit"
+            android:stretchMode="columnWidth"
+            android:horizontalSpacing="8dp"
+            android:verticalSpacing="8dp"
+            android:clipToPadding="false"
+            android:paddingBottom="6dp"
+            android:scrollbarStyle="insideOverlay"/>
+        <TextView
+            android:id="@+id/appsEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="16dp"
+            android:text="Nenhum aplicativo disponível."
+            android:textColor="#AAA8B5"
+            android:textSize="16sp"
+            android:visibility="gone"/>
+    </FrameLayout>
 </LinearLayout>
