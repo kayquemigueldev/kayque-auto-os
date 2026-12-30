@@ -127,10 +127,10 @@ public class MainActivity extends AppCompatActivity {
                 });
 
         findViewById(R.id.mediaButton)
-                .setOnClickListener(v -> showModule(
-                        "Mídia",
-                        "Controle de reprodução pelo painel."
-                ));
+                .setOnClickListener(v -> {
+                    showModule("Mídia", "Controle de reprodução pelo painel.");
+                    media.showOptions();
+                });
 
         findViewById(R.id.radioButton)
                 .setOnClickListener(v -> {

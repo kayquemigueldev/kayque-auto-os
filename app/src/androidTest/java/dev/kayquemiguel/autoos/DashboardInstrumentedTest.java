@@ -51,7 +51,12 @@ public class DashboardInstrumentedTest {
 
     @Test
     public void mediaModuleOpens() {
-        verifyModule(R.id.mediaButton, "Mídia");
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.mediaButton)).perform(click());
+            onView(withText("Mídia e Bluetooth")).check(matches(isDisplayed()));
+            pressBack();
+            onView(withId(R.id.moduleTitle)).check(matches(withText("Mídia")));
+        }
     }
 
     @Test

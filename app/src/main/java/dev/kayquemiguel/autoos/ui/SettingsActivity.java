@@ -55,6 +55,8 @@ public final class SettingsActivity extends AppCompatActivity {
                 startActivity(new Intent(this, DiagnosticsActivity.class)));
         findViewById(R.id.homeSettingsButton).setOnClickListener(v -> openSettings(Settings.ACTION_HOME_SETTINGS));
         findViewById(R.id.mediaSettingsButton).setOnClickListener(v -> openSettings(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        findViewById(R.id.bluetoothPlayerSettingsButton).setOnClickListener(v ->
+                new BluetoothPlayerPanel(this).chooseDefault());
         findViewById(R.id.androidSettingsButton).setOnClickListener(v -> openSettings(Settings.ACTION_SETTINGS));
 
         NavigationPanel navigation = new NavigationPanel(this);
