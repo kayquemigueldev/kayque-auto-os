@@ -78,7 +78,8 @@ public class CockpitInstrumentedTest {
         boolean previousWeather = preferences.isCockpitWeatherVisible();
         boolean previousTrip = preferences.isCockpitTripVisible();
         boolean previousMedia = preferences.isCockpitMediaVisible();
-        preferences.setCockpitModules(true, true, true);
+        boolean previousGolf = preferences.isCockpitGolfVisible();
+        preferences.setCockpitModules(true, true, true, true);
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             MainActivity[] original = new MainActivity[1];
             scenario.onActivity(a -> original[0] = a);
@@ -95,7 +96,9 @@ public class CockpitInstrumentedTest {
                 assertEquals(View.GONE, a.findViewById(R.id.cockpitWeatherModule).getVisibility());
                 assertEquals(View.VISIBLE, a.findViewById(R.id.cockpitTripModule).getVisibility());
                 assertEquals(View.GONE, a.findViewById(R.id.cockpitModuleSeparator).getVisibility());
-                assertTrue(a.findViewById(R.id.cockpitRight).getVisibility() != View.VISIBLE);
+                assertEquals(View.VISIBLE, a.findViewById(R.id.cockpitRight).getVisibility());
+                assertEquals(View.VISIBLE, a.findViewById(R.id.cockpitGolf).getVisibility());
+                assertEquals(View.GONE, a.findViewById(R.id.cockpitMediaModule).getVisibility());
             });
 
             onView(withId(R.id.cockpitSettingsButton)).perform(click());
@@ -108,6 +111,7 @@ public class CockpitInstrumentedTest {
             assertFalse(preferences.isCockpitWeatherVisible());
             assertFalse(preferences.isCockpitTripVisible());
             assertFalse(preferences.isCockpitMediaVisible());
+            assertFalse(preferences.isCockpitGolfVisible());
             scenario.onActivity(a -> {
                 assertEquals(View.GONE, a.findViewById(R.id.cockpitLeft).getVisibility());
                 assertEquals(View.GONE, a.findViewById(R.id.cockpitRight).getVisibility());
@@ -129,8 +133,44 @@ public class CockpitInstrumentedTest {
             assertTrue(preferences.isCockpitWeatherVisible());
             assertTrue(preferences.isCockpitTripVisible());
             assertTrue(preferences.isCockpitMediaVisible());
+            assertFalse(preferences.isCockpitGolfVisible());
         } finally {
-            preferences.setCockpitModules(previousWeather, previousTrip, previousMedia);
+            preferences.setCockpitModules(previousWeather, previousTrip, previousMedia, previousGolf);
+        }
+    }
+
+    @Test public void golfAndMediaCanBeConfiguredIndependently() {
+        DashboardPreferences preferences = new DashboardPreferences(
+                ApplicationProvider.<android.content.Context>getApplicationContext());
+        boolean weather = preferences.isCockpitWeatherVisible();
+        boolean trip = preferences.isCockpitTripVisible();
+        boolean media = preferences.isCockpitMediaVisible();
+        boolean golf = preferences.isCockpitGolfVisible();
+        preferences.setCockpitModules(true, true, true, true);
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            onView(withId(R.id.cockpitButton)).perform(click());
+            onView(withId(R.id.cockpitGolf)).check(matches(isDisplayed()));
+            onView(withId(R.id.cockpitMediaModule)).check(matches(isDisplayed()));
+            onView(withId(R.id.cockpitSettingsButton)).perform(click());
+            onView(withText("Golf Sportline")).perform(click());
+            onView(withId(android.R.id.button1)).perform(click());
+            assertFalse(preferences.isCockpitGolfVisible());
+            assertTrue(preferences.isCockpitMediaVisible());
+            onView(withId(R.id.cockpitGolf)).check(matches(not(isDisplayed())));
+            onView(withId(R.id.cockpitMediaModule)).check(matches(isDisplayed()));
+            onView(withId(R.id.cockpitSettingsButton)).perform(click());
+            onView(withText("Golf Sportline")).perform(click());
+            onView(withText("Música")).perform(click());
+            onView(withId(android.R.id.button1)).perform(click());
+            scenario.recreate();
+            onView(withId(R.id.cockpitButton)).perform(click());
+            assertTrue(preferences.isCockpitGolfVisible());
+            assertFalse(preferences.isCockpitMediaVisible());
+            onView(withId(R.id.cockpitGolf)).check(matches(isDisplayed()));
+            onView(withId(R.id.cockpitMediaModule)).check(matches(not(isDisplayed())));
+            onView(withId(R.id.cockpitGauge)).check(matches(isDisplayed()));
+        } finally {
+            preferences.setCockpitModules(weather, trip, media, golf);
         }
     }
 

@@ -34,10 +34,12 @@ public final class CockpitPanel {
     private final Typeface cockpitFont;
     private final TripComputer trip;
     private final View left, right, weatherModule, tripModule, separator;
+    private final View golf, mediaModule, mediaIcon;
     private final Activity screen;
     private final DashboardPreferences preferences;
     private AlertDialog configuration;
     private boolean modulesFit;
+    private int sideWidth, golfSideWidth;
     private final TextView temperature, weatherDetail, distance, duration, tripStatus;
     private final TextView mediaSource, mediaTitle, mediaArtist;
     private final ImageView weatherIcon;
@@ -62,6 +64,11 @@ public final class CockpitPanel {
         weatherModule = root.findViewById(R.id.cockpitWeatherModule);
         tripModule = root.findViewById(R.id.cockpitTripModule);
         separator = root.findViewById(R.id.cockpitModuleSeparator);
+        golf = root.findViewById(R.id.cockpitGolf);
+        mediaModule = root.findViewById(R.id.cockpitMediaModule);
+        mediaIcon = root.findViewById(R.id.cockpitMediaIcon);
+        sideWidth = left.getLayoutParams().width;
+        golfSideWidth = sideWidth;
         root.findViewById(R.id.cockpitSettingsButton).setOnClickListener(v -> showConfiguration());
         temperature = root.findViewById(R.id.cockpitTemperature);
         weatherDetail = root.findViewById(R.id.cockpitWeatherDetail);
@@ -84,6 +91,11 @@ public final class CockpitPanel {
         root.findViewById(R.id.cockpitBody).addOnLayoutChangeListener(
                 (view, l, t, r, b, oldL, oldT, oldR, oldB) -> {
                     modulesFit = r - l >= 550 * density && b - t >= 220 * density;
+                    // Expand equally on both sides without reducing the gauge diameter.
+                    int gaugeWidth = Math.max(Math.round(246 * density),
+                            (int) Math.ceil((b - t) * 0.46f / 0.48f));
+                    golfSideWidth = Math.max(sideWidth, Math.min(Math.round(200 * density),
+                            (r - l - gaugeWidth) / 2));
                     applyModuleVisibility();
                 });
 
@@ -113,34 +125,50 @@ public final class CockpitPanel {
         boolean weather = preferences.isCockpitWeatherVisible();
         boolean tripVisible = preferences.isCockpitTripVisible();
         boolean media = preferences.isCockpitMediaVisible();
+        boolean golfVisible = preferences.isCockpitGolfVisible();
 
         weatherModule.setVisibility(weather ? View.VISIBLE : View.GONE);
         tripModule.setVisibility(tripVisible ? View.VISIBLE : View.GONE);
         separator.setVisibility(weather && tripVisible ? View.VISIBLE : View.GONE);
+        boolean showGolf = modulesFit && golfVisible;
+        golf.setVisibility(showGolf ? View.VISIBLE : View.GONE);
+        mediaModule.setVisibility(media ? View.VISIBLE : View.GONE);
+        mediaIcon.setVisibility(showGolf ? View.GONE : View.VISIBLE);
+        int width = showGolf ? golfSideWidth : sideWidth;
+        setColumnWidth(left, width);
+        setColumnWidth(right, width);
 
         // Reserve the opposite column only when a module remains visible.
         // Removing both columns gives the gauge the complete body width.
         boolean showLeft = modulesFit && (weather || tripVisible);
-        boolean showRight = modulesFit && media;
+        boolean showRight = modulesFit && (media || golfVisible);
         boolean any = showLeft || showRight;
         left.setVisibility(any ? (showLeft ? View.VISIBLE : View.INVISIBLE) : View.GONE);
         right.setVisibility(any ? (showRight ? View.VISIBLE : View.INVISIBLE) : View.GONE);
         renderTrip(true);
     }
 
+    private static void setColumnWidth(View column, int width) {
+        ViewGroup.LayoutParams params = column.getLayoutParams();
+        if (params.width == width) return;
+        params.width = width;
+        column.setLayoutParams(params);
+    }
+
     private void showConfiguration() {
         if (configuration != null && configuration.isShowing()) return;
         boolean[] selected = {preferences.isCockpitWeatherVisible(),
-                preferences.isCockpitTripVisible(), preferences.isCockpitMediaVisible()};
+                preferences.isCockpitTripVisible(), preferences.isCockpitMediaVisible(),
+                preferences.isCockpitGolfVisible()};
         ContextThemeWrapper theme = new ContextThemeWrapper(screen, R.style.Theme_KayqueAutoOS_Settings);
         configuration = new AlertDialog.Builder(theme)
                 .setTitle("Personalizar cockpit")
-                .setMultiChoiceItems(new String[]{"Clima", "Viagem", "Música"}, selected,
+                .setMultiChoiceItems(new String[]{"Clima", "Viagem", "Música", "Golf Sportline"}, selected,
                         (dialog, which, checked) -> selected[which] = checked)
                 .setNegativeButton("Cancelar", null)
-                .setNeutralButton("Só velocímetro", (dialog, which) -> saveModules(false, false, false))
+                .setNeutralButton("Só velocímetro", (dialog, which) -> saveModules(false, false, false, false))
                 .setPositiveButton("Salvar", (dialog, which) ->
-                        saveModules(selected[0], selected[1], selected[2]))
+                        saveModules(selected[0], selected[1], selected[2], selected[3]))
                 .create();
         configuration.setOnDismissListener(d -> {
             if (configuration == d) configuration = null;
@@ -170,8 +198,8 @@ public final class CockpitPanel {
         }
     }
 
-    private void saveModules(boolean weather, boolean tripVisible, boolean media) {
-        preferences.setCockpitModules(weather, tripVisible, media);
+    private void saveModules(boolean weather, boolean tripVisible, boolean media, boolean golfVisible) {
+        preferences.setCockpitModules(weather, tripVisible, media, golfVisible);
         applyModuleVisibility();
     }
 
