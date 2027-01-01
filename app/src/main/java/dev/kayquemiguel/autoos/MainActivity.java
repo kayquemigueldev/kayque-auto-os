@@ -12,6 +12,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import dev.kayquemiguel.autoos.infrastructure.DashboardPreferences;
 import dev.kayquemiguel.autoos.ui.DashboardWindow;
+import dev.kayquemiguel.autoos.ui.CockpitPanel;
 import dev.kayquemiguel.autoos.ui.MediaPanel;
 import dev.kayquemiguel.autoos.ui.SettingsActivity;
 import dev.kayquemiguel.autoos.ui.NavigationPanel;
@@ -63,6 +64,8 @@ public class MainActivity extends AppCompatActivity {
     private NavigationPanel navigation;
     private LiveMapPanel liveMap;
     private OnBackPressedCallback mapBack;
+    private OnBackPressedCallback cockpitBack;
+    private CockpitPanel cockpit;
     private String speedStatus = "Velocidade indisponível";
     private TextView moduleTitle;
     private TextView moduleDescription;
@@ -93,6 +96,14 @@ public class MainActivity extends AppCompatActivity {
             @Override public void handleOnBackPressed() { showModule("Dashboard", speedStatus); }
         };
         getOnBackPressedDispatcher().addCallback(this, mapBack);
+        cockpit = new CockpitPanel(this, this::closeCockpit, trip, media, preferences);
+        weather.setReadingListener(cockpit::renderWeather);
+        speedometer.setReadingListener(cockpit::render);
+        cockpitBack = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() { closeCockpit(); }
+        };
+        getOnBackPressedDispatcher().addCallback(this, cockpitBack);
+        findViewById(R.id.cockpitButton).setOnClickListener(v -> openCockpit());
         findViewById(R.id.tripComputerButton).setOnClickListener(v -> {
             showModule("Dashboard", speedStatus);
             tripPanel.show();
@@ -173,6 +184,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onPause() {
         dateHandler.removeCallbacks(dateUpdater);
         media.stop();
+        cockpit.closeConfiguration();
         tripPanel.close();
         liveMap.pause();
         speedometer.stop();
@@ -212,6 +224,21 @@ public class MainActivity extends AppCompatActivity {
             weather.onLocationPermissionResult();
             speedometer.onLocationPermissionResult();
         }
+    }
+
+    private void openCockpit() {
+        // Keep the foreground Activity, GPS bridge, trip accumulator and media session alive.
+        showModule("Dashboard", speedStatus);
+        findViewById(R.id.dashboardRoot).setVisibility(android.view.View.GONE);
+        cockpit.show();
+        cockpitBack.setEnabled(true);
+    }
+
+    private void closeCockpit() {
+        cockpit.hide();
+        findViewById(R.id.dashboardRoot).setVisibility(android.view.View.VISIBLE);
+        cockpitBack.setEnabled(false);
+        showModule("Dashboard", speedStatus);
     }
 
     private void showModule(String title, String description) {

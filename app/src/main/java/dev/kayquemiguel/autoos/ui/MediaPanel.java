@@ -42,6 +42,23 @@ import dev.kayquemiguel.autoos.infrastructure.LocalMediaArtwork;
 
 public final class MediaPanel {
 
+    public interface ReadingListener {
+        void onReading(CharSequence source, CharSequence title, CharSequence artist,
+                       CharSequence playDescription, boolean canPrevious,
+                       boolean canPlay, boolean canNext, boolean playing);
+    }
+
+    private ReadingListener readingListener;
+
+    public void setReadingListener(ReadingListener listener) {
+        readingListener = listener;
+        publishReading();
+    }
+
+    public void previousTrack() { send(PlaybackState.ACTION_SKIP_TO_PREVIOUS); }
+    public void togglePlayback() { send(PlaybackState.ACTION_PLAY_PAUSE); }
+    public void nextTrack() { send(PlaybackState.ACTION_SKIP_TO_NEXT); }
+
     private static final long RESCAN_MS = 3000L;
     private final Activity screen;
     private final MediaSessionManager manager;
@@ -416,6 +433,15 @@ public final class MediaPanel {
         updateButton(play, canPlay);
         updateButton(next, canNext);
         syncExpanded();
+        publishReading();
+    }
+
+    private void publishReading() {
+        if (readingListener != null) {
+            readingListener.onReading(source.getText(), title.getText(), artist.getText(),
+                    play.getContentDescription(), previous.isEnabled(), play.isEnabled(),
+                    next.isEnabled(), renderedPlaying);
+        }
     }
 
     private void syncExpanded() {

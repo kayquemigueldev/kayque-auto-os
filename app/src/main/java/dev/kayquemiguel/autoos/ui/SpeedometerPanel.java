@@ -32,6 +32,17 @@ public final class SpeedometerPanel implements LocationListener {
         void onStatusChanged(String status);
     }
 
+    /** A second presentation of the same selected GPS source, not another subscription. */
+    public interface ReadingListener {
+        void onReading(Integer speedKmh, String status, boolean current);
+    }
+
+    private ReadingListener readingListener;
+
+    public void setReadingListener(ReadingListener listener) {
+        readingListener = listener;
+    }
+
     private final Activity screen;
     private final LocationManager locations;
     private final TextView speedText;
@@ -228,7 +239,8 @@ public final class SpeedometerPanel implements LocationListener {
             unavailable("Aguardando celular");
             return;
         }
-        render(kmh + " km/h", (age < 2000 ? "GPS celular" : "Celular: última leitura") + suffix);
+        boolean current = age < 2000;
+        render(kmh, (current ? "GPS celular" : "Celular: última leitura") + suffix, current);
     }
 
     private void displayReading(long now) {
@@ -236,8 +248,8 @@ public final class SpeedometerPanel implements LocationListener {
         if (kmh == null) {
             unavailable(readings.hasReading() ? "Sem sinal GPS" : "Velocidade indisponível");
         } else {
-            render(kmh + " km/h", readings.isCurrent(now)
-                    ? "Velocidade GPS" : "Última leitura GPS");
+            boolean current = readings.isCurrent(now);
+            render(kmh, current ? "Velocidade GPS" : "Última leitura GPS", current);
         }
     }
 
@@ -257,10 +269,11 @@ public final class SpeedometerPanel implements LocationListener {
     @Override public void onStatusChanged(String provider, int status, Bundle extras) {}
 
     private void unavailable(String status) {
-        render("— km/h", status);
+        render(null, status, false);
     }
 
-    private void render(String value, String status) {
+    private void render(Integer kmh, String status, boolean current) {
+        String value = kmh == null ? "— km/h" : kmh + " km/h";
         if (!value.contentEquals(speedText.getText())) {
             speedText.setText(value);
         }
@@ -268,6 +281,7 @@ public final class SpeedometerPanel implements LocationListener {
             lastStatus = status;
             statusListener.onStatusChanged(status);
         }
+        if (readingListener != null) readingListener.onReading(kmh, status, current);
     }
 
     private void release() {

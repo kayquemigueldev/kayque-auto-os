@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cockpitRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="@dimen/dashboard_padding"
+    android:background="#000000"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="K"
+            android:textColor="#B2FA42"
+            android:textSize="@dimen/dashboard_logo"
+            android:textStyle="bold|italic"/>
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:text="Cockpit"
+            android:textColor="#EEEEF3"
+            android:textSize="@dimen/dashboard_heading"/>
+
+        <TextClock
+            android:id="@+id/cockpitClock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="#EEEEF3"
+            android:textSize="@dimen/dashboard_clock"/>
+
+        <ImageButton
+            android:id="@+id/cockpitSettingsButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:src="@drawable/ic_auto_settings"
+            android:tint="#AAA8B5"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Personalizar cockpit"/>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/cockpitExitButton"
+            android:layout_width="112dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="12dp"
+            android:background="?attr/selectableItemBackground"
+            android:backgroundTint="@null"
+            android:text="Dashboard"
+            android:textAllCaps="false"
+            android:textColor="#B2FA42"
+            android:textSize="14sp"
+            android:contentDescription="Voltar ao dashboard"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/cockpitBody"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/cockpit_frame">
+
+        <LinearLayout
+            android:id="@+id/cockpitLeft"
+            android:layout_width="152dp"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/cockpitWeatherModule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <ImageView android:id="@+id/cockpitWeatherIcon"
+                    android:layout_width="32dp" android:layout_height="32dp"
+                    android:src="@drawable/ic_weather_unknown"
+                    android:importantForAccessibility="no"/>
+
+                <TextView android:id="@+id/cockpitTemperature"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="—°" android:textColor="#EEEEF3"
+                    android:fontFamily="sans-serif-light" android:textSize="28sp"/>
+
+                <TextView android:id="@+id/cockpitWeatherDetail"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:gravity="center" android:maxLines="3" android:ellipsize="end"
+                    android:text="Clima indisponível" android:textColor="#AAA8B5"
+                    android:textSize="12sp"/>
+            </LinearLayout>
+
+            <View android:id="@+id/cockpitModuleSeparator"
+                android:layout_width="88dp" android:layout_height="1dp"
+                android:layout_marginTop="12dp" android:layout_marginBottom="8dp"
+                android:background="#35283F"/>
+
+            <LinearLayout
+                android:id="@+id/cockpitTripModule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center">
+
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="VIAGEM" android:textColor="#AAA8B5" android:textSize="11sp"
+                    android:letterSpacing="0.10"/>
+
+                <TextView android:id="@+id/cockpitDistance"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="— km" android:textColor="#EEEEF3"
+                    android:fontFamily="sans-serif-light" android:textSize="24sp"/>
+
+                <TextView android:id="@+id/cockpitDuration"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="—" android:textColor="#AAA8B5" android:textSize="14sp"/>
+
+                <TextView android:id="@+id/cockpitTripStatus"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:text="Contagem pausada" android:textColor="#AAA8B5"
+                    android:textSize="11sp"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <dev.kayquemiguel.autoos.ui.CockpitGaugeView
+            android:id="@+id/cockpitGauge"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"/>
+
+        <LinearLayout
+            android:id="@+id/cockpitRight"
+            android:layout_width="152dp"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView android:layout_width="26dp" android:layout_height="26dp"
+                android:src="@drawable/ic_auto_media" android:tint="#7750A8"
+                android:importantForAccessibility="no"/>
+
+            <TextView android:id="@+id/cockpitMediaSource"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:gravity="center"
+                android:maxLines="1" android:ellipsize="end"
+                android:text="Mídia" android:textColor="#AAA8B5" android:textSize="12sp"/>
+
+            <TextView android:id="@+id/cockpitMediaTitle"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:maxLines="2" android:ellipsize="end"
+                android:text="Mídia indisponível" android:textColor="#EEEEF3"
+                android:textSize="15sp"/>
+
+            <TextView android:id="@+id/cockpitMediaArtist"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:maxLines="1" android:ellipsize="end"
+                android:textColor="#AAA8B5" android:textSize="12sp"/>
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+                android:layout_marginTop="12dp" android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageButton android:id="@+id/cockpitPrevious"
+                    android:layout_width="48dp" android:layout_height="48dp"
+                    android:src="@drawable/ic_auto_previous" android:tint="#EEEEF3"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Faixa anterior" android:enabled="false"/>
+
+                <ImageButton android:id="@+id/cockpitPlay"
+                    android:layout_width="48dp" android:layout_height="48dp"
+                    android:src="@drawable/ic_auto_play" android:tint="#EEEEF3"
+                    android:background="@drawable/cockpit_play_button"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:contentDescription="Reproduzir" android:enabled="false"/>
+
+                <ImageButton android:id="@+id/cockpitNext"
+                    android:layout_width="48dp" android:layout_height="48dp"
+                    android:src="@drawable/ic_auto_next" android:tint="#EEEEF3"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Próxima faixa" android:enabled="false"/>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/cockpitGpsStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:layout_marginBottom="12dp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:text="Velocidade indisponível"
+        android:textColor="#AAA8B5"
+        android:textSize="14sp"/>
+</LinearLayout>
