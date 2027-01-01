@@ -35,6 +35,7 @@ public final class LiveMapView extends View {
     private final Map<String, Call> pending = new HashMap<>();
     private final Set<String> wanted = new HashSet<>();
     private boolean serverBlocked;
+    private boolean tileSourceUnavailable;
     private int zoom = MapTileProjection.DEFAULT_ZOOM;
     private boolean active;
     private LiveMapPosition position;
@@ -138,7 +139,8 @@ public final class LiveMapView extends View {
             }
         }
         if (drawn == 0) {
-            drawMessage(canvas, pending.isEmpty() ? "Mapa sem imagens disponíveis" : "Carregando mapa...");
+            drawMessage(canvas, tileSourceUnavailable ? "Imagens do mapa indisponíveis"
+                    : pending.isEmpty() ? "Mapa sem imagens disponíveis" : "Carregando mapa...");
         }
         float mx = getWidth() / 2f, my = getHeight() / 2f;
         float radius = (float)(fix.accuracyMeters / MapTileProjection.metersPerPixel(fix.latitude, zoom, size));
@@ -165,28 +167,40 @@ public final class LiveMapView extends View {
     }
 
     private void requestTile(int z, int x, int y, String key) {
-        if (!active || !isShown() || serverBlocked || pending.containsKey(key)) return;
+        if (!active || !isShown() || serverBlocked || tileSourceUnavailable || pending.containsKey(key)) return;
         Long retry = retryAfter.get(key);
         if (retry != null && SystemClock.elapsedRealtime() < retry) return;
-        MapTileClient source = MapTileClient.get(getContext());
-        Call call = source.newCall(z, x, y);
-        pending.put(key, call);
-        call.enqueue(new Callback() {
-            @Override public void onFailure(Call request, IOException error) {
-                Bitmap fallback = request.isCanceled() ? null : source.cached(z, x, y);
-                finish(request, key, fallback, false);
-            }
+        try {
+            MapTileClient source = MapTileClient.get(getContext());
+            Call call = source.newCall(z, x, y);
+            pending.put(key, call);
+            call.enqueue(new Callback() {
+                @Override public void onFailure(Call request, IOException error) {
+                    Bitmap fallback = request.isCanceled() ? null : source.cached(z, x, y);
+                    finish(request, key, fallback, false);
+                }
 
-            @Override public void onResponse(Call request, Response response) {
-                Bitmap bitmap = null;
-                boolean blocked = response.code() == 403 || response.code() == 429;
-                try (Response closeable = response) {
-                    bitmap = MapTileClient.decode(closeable);
-                } catch (IOException | RuntimeException ignored) {}
-                if (bitmap == null && !request.isCanceled()) bitmap = source.cached(z, x, y);
-                finish(request, key, bitmap, blocked);
+                @Override public void onResponse(Call request, Response response) {
+                    Bitmap bitmap = null;
+                    boolean blocked = response.code() == 403 || response.code() == 429;
+                    try (Response closeable = response) {
+                        bitmap = MapTileClient.decode(closeable);
+                    } catch (IOException | RuntimeException ignored) {}
+                    if (bitmap == null && !request.isCanceled()) bitmap = source.cached(z, x, y);
+                    finish(request, key, bitmap, blocked);
+                }
+            });
+        } catch (LinkageError | RuntimeException failure) {
+            // Map imagery is optional. Preserve the GPS marker and other dashboard controls.
+            // Never log tile URLs (which identify the vehicle's area).
+            tileSourceUnavailable = true;
+            for (Call other : pending.values()) {
+                try { other.cancel(); } catch (LinkageError | RuntimeException ignored) {}
             }
-        });
+            pending.clear();
+            android.util.Log.e("LiveMap", "Tile client unavailable: " + failure.getClass().getSimpleName());
+            invalidate();
+        }
     }
 
     private void finish(Call call, String key, Bitmap bitmap, boolean blocked) {

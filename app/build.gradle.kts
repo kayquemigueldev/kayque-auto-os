@@ -12,8 +12,8 @@ android {
         applicationId = "dev.kayquemiguel.autoos"
         minSdk = 23
         targetSdk = 37
-        versionCode = 4
-        versionName = "2.0.0-rc3"
+        versionCode = 5
+        versionName = "2.0.0-rc4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -21,8 +21,9 @@ android {
     buildTypes {
         release {
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Pilot: scoped R8 optimization caused Kotlin linkage errors in OkHttp
+                // when loading map tiles on API 27. Re-enable only after signed APK acceptance.
+                enable = false
             }
         }
     }

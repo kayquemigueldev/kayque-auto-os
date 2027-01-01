@@ -39,3 +39,28 @@ navigation.
    is implied by a cached tile.
 5. On the actual 8227L, confirm tile loading, responsiveness and legibility.
    Integration tests exercise layout without requiring a real internet tile service.
+
+## RC4 signed APK regression
+
+RC3 reproduced on Android 8.1/API 27 with the signed APK and a synthetic GPS
+fix: the main thread failed inside `okhttp3.internal.Util` during
+`MapTileClient` initialization. Logcat reported `NoClassDefFoundError` for a
+Kotlin text class, with an underlying `IllegalAccessError` in obfuscated code.
+The debug APK and the map without a GPS fix did not exercise this path.
+
+RC4 disables the experimental scoped release optimization. The resulting
+APK can be larger; reliability takes priority on the pilot. Do not re-enable
+optimization without testing the signed artifact. Tile-client startup failures
+also leave the dashboard operational and the map in an unavailable-imagery
+state rather than crashing.
+
+Before installing on the Golf:
+
+1. Sign RC4 with the existing release key; compare against signed RC3.
+2. Install the **signed** RC4 on the API 27 test emulator (upgrade the signed RC3).
+3. Open Navigation without GPS, then provide a synthetic GPS fix using ADB
+   emulator geo commands. Confirm a position and tile rendering or a graceful
+   no-imagery state. Check logcat for new fatal errors.
+4. Repeat with a real authenticated Companion GPS reading and verify media controls.
+5. Check physical 8227L separately. The unsupported Android BLE advertising mode
+   remains experimental; reversing BLE roles is a separate change.

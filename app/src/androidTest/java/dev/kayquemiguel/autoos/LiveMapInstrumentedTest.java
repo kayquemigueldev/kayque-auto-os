@@ -5,6 +5,8 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import dev.kayquemiguel.autoos.ui.LiveMapView;
 import dev.kayquemiguel.autoos.infrastructure.MapTileProjection;
+import dev.kayquemiguel.autoos.infrastructure.MapTileClient;
+import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -16,6 +18,16 @@ import static androidx.test.espresso.matcher.ViewMatchers.*;
 
 @RunWith(AndroidJUnit4.class)
 public class LiveMapInstrumentedTest {
+    @Test public void tileClientCanInitializeAndCreateRequestWithoutNetwork() {
+        // Merely opening Navigation does not initialize OkHttp without a fresh fix.
+        // This exercises that missing code path without issuing a network request.
+        android.content.Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        okhttp3.Call call = MapTileClient.get(context).newCall(16, 0, 0);
+        assertNotNull(call);
+        assertFalse(call.isExecuted());
+        call.cancel();
+    }
+
     @Test public void mapUsesWeatherAndCarAreaAndKeepsMediaDockAccessible() {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.navigationButton)).perform(click());
