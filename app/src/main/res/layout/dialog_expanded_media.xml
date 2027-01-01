@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/expandedMediaRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#14111E"
+    android:clickable="true">
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#380D0A12"
+        android:importantForAccessibility="no"/>
+
+    <ScrollView
+        android:id="@+id/expandedMediaCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_margin="8dp"
+        android:background="@drawable/auto_expanded_glass"
+        android:clipToPadding="false"
+        android:fillViewport="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="10dp"
+            android:clickable="true">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/expandedMediaSource"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="#AE75F0"
+                    android:textSize="14sp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Mídia"/>
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/expandedMediaClose"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="@drawable/auto_dock_button"
+                    android:text="Fechar"
+                    android:textAllCaps="false"
+                    android:textColor="#B2FA42"
+                    android:paddingHorizontal="10dp"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/expandedMediaBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:baselineAligned="false">
+
+                <ImageView
+                    android:id="@+id/expandedMediaArtwork"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
+                    android:layout_marginEnd="10dp"
+                    android:background="@drawable/auto_media_card"
+                    android:clipToOutline="true"
+                    android:scaleType="centerInside"
+                    android:importantForAccessibility="no"/>
+
+                <LinearLayout
+                    android:id="@+id/expandedMediaDetails"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/expandedMediaTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Nenhuma mídia ativa"
+                        android:textColor="#F2F2F5"
+                        android:textStyle="bold"
+                        android:textSize="18sp"
+                        android:ellipsize="end"
+                        android:maxLines="2"/>
+
+                    <TextView
+                        android:id="@+id/expandedMediaArtist"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#AAA8B5"
+                        android:textSize="14sp"
+                        android:ellipsize="end"
+                        android:maxLines="1"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="64dp"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ImageButton
+                            android:id="@+id/expandedMediaPrevious"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:layout_marginEnd="4dp"
+                            android:background="@drawable/auto_expanded_secondary"
+                            android:scaleType="center"
+                            android:src="@drawable/ic_auto_previous"
+                            android:contentDescription="Faixa anterior"
+                            android:enabled="false"/>
+
+                        <ImageButton
+                            android:id="@+id/expandedMediaPlay"
+                            android:layout_width="64dp"
+                            android:layout_height="64dp"
+                            android:background="@drawable/auto_expanded_play"
+                            android:scaleType="center"
+                            android:src="@drawable/ic_auto_play"
+                            android:contentDescription="Reproduzir"
+                            android:enabled="false"/>
+
+                        <ImageButton
+                            android:id="@+id/expandedMediaNext"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:layout_marginStart="4dp"
+                            android:background="@drawable/auto_expanded_secondary"
+                            android:scaleType="center"
+                            android:src="@drawable/ic_auto_next"
+                            android:contentDescription="Próxima faixa"
+                            android:enabled="false"/>
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

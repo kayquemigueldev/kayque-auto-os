@@ -202,6 +202,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showModule(String title, String description) {
+        media.closeExpanded();
         moduleTitle.setText(title);
         moduleDescription.setText(description);
 

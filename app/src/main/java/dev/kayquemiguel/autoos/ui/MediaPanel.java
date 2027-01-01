@@ -55,6 +55,8 @@ public final class MediaPanel {
     private final ImageButton previous, play, next;
     private final TextView accessButton;
     private final View transportRow;
+    private final ExpandedMediaPanel expanded;
+    private boolean renderedPlaying;
     private final ExecutorService artworkWorker = Executors.newSingleThreadExecutor();
     private Future<?> artworkTask;
     private List<?> artworkKey;
@@ -103,6 +105,14 @@ public final class MediaPanel {
         next = screen.findViewById(R.id.mediaNextButton);
         accessButton = screen.findViewById(R.id.mediaAccessButton);
         transportRow = screen.findViewById(R.id.mediaTransport);
+        expanded = new ExpandedMediaPanel(screen,
+                () -> send(PlaybackState.ACTION_SKIP_TO_PREVIOUS),
+                () -> send(PlaybackState.ACTION_PLAY_PAUSE),
+                () -> send(PlaybackState.ACTION_SKIP_TO_NEXT));
+        artwork.setOnClickListener(v -> {
+            expanded.show();
+            syncExpanded();
+        });
 
         accessButton.setOnClickListener(v -> {
             if (openBluetooth) bluetoothPlayer.openDefaultOrChoose();
@@ -112,6 +122,10 @@ public final class MediaPanel {
         next.setOnClickListener(v -> send(PlaybackState.ACTION_SKIP_TO_NEXT));
         play.setOnClickListener(v -> send(PlaybackState.ACTION_PLAY_PAUSE));
         unavailable("Mídia indisponível", false);
+    }
+
+    public void closeExpanded() {
+        expanded.close();
     }
 
     public void showOptions() {
@@ -215,6 +229,7 @@ public final class MediaPanel {
 
     public void stop() {
         active = false;
+        expanded.close();
         handler.removeCallbacks(rescan);
         detach();
         setTransportEnabled(false, false, false);
@@ -310,6 +325,7 @@ public final class MediaPanel {
         updateArtwork(metadata);
 
         boolean playing = MediaSessionPolicy.isPlaying(state);
+        renderedPlaying = playing;
         play.setImageResource(playing ? R.drawable.ic_auto_pause : R.drawable.ic_auto_play);
         play.setContentDescription(keys ? "Reproduzir ou pausar (tecla de mídia)"
                 : playing ? "Pausar" : "Reproduzir");
@@ -329,6 +345,7 @@ public final class MediaPanel {
         accessButton.setText("Autorizar mídia");
         accessButton.setVisibility(needsAccess ? View.VISIBLE : View.GONE);
         transportRow.setVisibility(needsAccess ? View.GONE : View.VISIBLE);
+        renderedPlaying = false;
         showArtwork(null);
         play.setImageResource(R.drawable.ic_auto_play);
         play.setContentDescription("Reproduzir");
@@ -391,12 +408,21 @@ public final class MediaPanel {
             artwork.setImageResource(R.drawable.ic_auto_media);
             artwork.setImageTintList(ColorStateList.valueOf(Color.rgb(174, 117, 240)));
         }
+        syncExpanded();
     }
 
     private void setTransportEnabled(boolean canPrevious, boolean canPlay, boolean canNext) {
         updateButton(previous, canPrevious);
         updateButton(play, canPlay);
         updateButton(next, canNext);
+        syncExpanded();
+    }
+
+    private void syncExpanded() {
+        expanded.render(source.getText(), title.getText(), artist.getText(),
+                shownArtwork, play.getContentDescription(), previous.isEnabled(),
+                play.isEnabled(), next.isEnabled(),
+                renderedPlaying);
     }
 
     private void updateButton(ImageButton button, boolean enabled) {
