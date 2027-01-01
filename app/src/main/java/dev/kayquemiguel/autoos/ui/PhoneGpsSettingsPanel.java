@@ -4,14 +4,27 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.os.Build;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.os.PersistableBundle;
 import android.view.WindowManager;
+import android.view.Gravity;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsBridge;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsNetwork;
+import dev.kayquemiguel.autoos.infrastructure.PhoneGpsPairingCode;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsProtocol;
+
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+
+import java.net.InetAddress;
 
 public final class PhoneGpsSettingsPanel {
     private final Activity screen;
@@ -41,11 +54,7 @@ public final class PhoneGpsSettingsPanel {
         String code = bridge.pairingKey();
         String addresses = PhoneGpsNetwork.endpoints(screen);
         AlertDialog dialog = new AlertDialog.Builder(screen).setTitle("GPS pelo celular")
-                .setMessage("Ativado nesta sessão.\nEndereço da central:\n" + addresses
-                        + "\nPorta: " + PhoneGpsProtocol.PORT
-                        + "\n\nChave de pareamento:\n" + code
-                        + "\n\nNão compartilhe a chave. Volte ao dashboard para iniciar o receptor. "
-                        + "Para gerar outra chave, desative e ative novamente.")
+                .setView(pairingView(addresses, code))
                 .setNegativeButton("Fechar", null)
                 .setNeutralButton("Desativar", (d, w) -> {
                     bridge.disable();
@@ -67,4 +76,65 @@ public final class PhoneGpsSettingsPanel {
         if (dialog.getWindow() != null) dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
     }
+
+    private ScrollView pairingView(String addresses, String code) {
+        ScrollView scroll = new ScrollView(screen);
+        LinearLayout row = new LinearLayout(screen);
+        boolean wide = screen.getResources().getConfiguration().screenWidthDp >= 600;
+        row.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(8), dp(16), dp(8));
+        scroll.addView(row);
+
+        // Prefer the first usable address; all addresses remain visible for manual pairing.
+        Bitmap qr = null;
+        for (InetAddress address : PhoneGpsNetwork.addresses(screen)) {
+            if (address.isLoopbackAddress()) continue;
+            try {
+                BitMatrix matrix = PhoneGpsPairingCode.matrix(address, code, dp(180));
+                int width = matrix.getWidth(), height = matrix.getHeight();
+                int[] pixels = new int[width * height];
+                for (int y = 0; y < height; y++) {
+                    for (int x = 0; x < width; x++) {
+                        pixels[y * width + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
+                    }
+                }
+                qr = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
+                break;
+            } catch (IllegalArgumentException | WriterException ignored) {
+                // No eligible address/QR: the manual workflow remains available.
+            }
+        }
+        if (qr != null) {
+            ImageView image = new ImageView(screen);
+            image.setImageBitmap(qr);
+            image.setScaleType(ImageView.ScaleType.CENTER);
+            image.setContentDescription("QR Code de pareamento GPS");
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(180), dp(180));
+            if (wide) size.rightMargin = dp(16);
+            else {
+                size.gravity = Gravity.CENTER_HORIZONTAL;
+                size.bottomMargin = dp(8);
+            }
+            row.addView(image, size);
+        }
+
+        TextView instructions = new TextView(screen);
+        instructions.setTextSize(14);
+        instructions.setText((qr != null
+                ? "No Companion, toque em Ler QR Code. Depois volte ao dashboard e confirme a conexão no iPhone.\n\n"
+                : "Sem QR disponível. Confira o Wi-Fi ou use o pareamento manual.\n\n")
+                + "IP da central:\n" + addresses + "\n\nChave de pareamento:\n" + code
+                + "\n\nNão compartilhe a chave ou o QR. Desative e reative para gerar outra chave.");
+        LinearLayout.LayoutParams textSize = wide
+                ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        row.addView(instructions, textSize);
+        return scroll;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * screen.getResources().getDisplayMetrics().density);
+    }
+
 }

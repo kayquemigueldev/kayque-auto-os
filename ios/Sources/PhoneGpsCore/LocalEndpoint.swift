@@ -26,3 +26,21 @@ enum LocalEndpoint {
         return local ? address : nil
     }
 }
+
+/// Parse only our versioned local invitation; never open URLs found in arbitrary QR codes.
+struct PairingPayload {
+    let address: String
+    let key: String
+
+    static func parse(_ raw: String) -> PairingPayload? {
+        guard raw.utf8.count <= 80 else { return nil }
+        let parts = raw.split(separator: "|", omittingEmptySubsequences: false)
+        guard parts.count == 3, parts[0] == "KAOSGPS1",
+              let ip = LocalEndpoint.address(String(parts[1])),
+              String(parts[1]) == "\(ip):\(LocalEndpoint.port)",
+              parts[2].utf8.count == 32,
+              parts[2].utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) })
+        else { return nil }
+        return PairingPayload(address: String(parts[1]), key: String(parts[2]).lowercased())
+    }
+}

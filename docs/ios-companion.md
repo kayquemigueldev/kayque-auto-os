@@ -120,3 +120,24 @@ stops the bench receiver. This test does not substitute for vehicle validation.
 
 Actual Xcode compilation, Swift tests and interoperability with the physical
 iPhone and central must be verified on macOS/device before accepting this pilot.
+
+
+## QR pairing (RC3)
+
+1. On the central, open Settings > GPS pelo celular and activate the feature.
+2. In the Companion, tap Ler QR Code, allow camera access and scan the code.
+3. Return the central to its dashboard so the receiver listens. Tap Conectar
+   e compartilhar on the phone. No typing, internet server or image upload is
+   required. Both devices must still share a reachable local network.
+4. Keep the QR private: the code contains the same temporary 128-bit pairing
+   secret as manual entry. It is not persisted, is protected from Android
+   screenshots, and becomes invalid when pairing is disabled or the central
+   app process terminates. Use a new code after such a change.
+5. The first usable private Wi-Fi/Ethernet address is encoded. If unreachable
+   on a multi-network central or the camera is unavailable, use manual pairing.
+   Invalid codes/public addresses/other ports are rejected; scanning never
+   opens URLs or starts location without the explicit Connect button.
+
+The Android encoder uses ZXing locally; the iPhone scanner uses VisionKit on
+supported devices. Test the actual QR on a physical iPhone; a simulator has
+manual entry but cannot validate camera scanning.

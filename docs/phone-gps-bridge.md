@@ -25,7 +25,7 @@ peers only. No port forwarding on a router is required. Re-enter the dashboard
 after changing network. Android 17+ requires local network permission; if
 requested, grant it and reopen the GPS option. Android 8.1 is the pilot target.
 
-The 128-bit random pairing key is shown only in the protected setup dialog,
+The 128-bit random pairing key is shown as text and QR only in the protected setup dialog,
 kept in memory, and excluded from reports. Keep it private; disable and
 reactivate to rotate it. The proof and encryption below protect against
 unauthorized local peers and replay; this does not prevent denial of service,

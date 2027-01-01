@@ -26,6 +26,8 @@
     <string>Compartilhar o GPS do iPhone com a central Kayque Auto OS durante uma sessão iniciada por você, inclusive com a tela bloqueada, até você parar.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Conectar à central Kayque Auto OS na rede local para compartilhar o GPS com criptografia.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Ler o QR Code de pareamento da central Kayque Auto OS pela câmera, sem enviar imagens ou dados a um servidor.</string>
     <key>UIBackgroundModes</key>
     <array>
         <string>location</string>

@@ -134,4 +134,27 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(newSession.consecutiveFailures, 0)
     }
 
+
+    func testLocalQrPairingPayloadMatchesAndroid() {
+        let raw = "KAOSGPS1|192.168.2.2:8765|" + secretHex
+        let invitation = PairingPayload.parse(raw)
+        XCTAssertEqual(invitation?.address, "192.168.2.2:8765")
+        XCTAssertEqual(invitation?.key, secretHex)
+        XCTAssertEqual(PairingPayload.parse("KAOSGPS1|10.0.0.2:8765|" + secretHex.uppercased())?.key, secretHex)
+    }
+
+    func testPairingPayloadRejectsUntrustedDestinationsAndMalformedCodes() {
+        let invalid = [
+            "https://example.test",
+            "KAOSGPS2|192.168.2.2:8765|" + secretHex,
+            "KAOSGPS1|8.8.8.8:8765|" + secretHex,
+            "KAOSGPS1|127.0.0.1:8765|" + secretHex,
+            "KAOSGPS1|192.168.2.2:80|" + secretHex,
+            "KAOSGPS1|192.168.2.2|" + secretHex,
+            "KAOSGPS1|192.168.2.2:8765|zz" + String(secretHex.dropFirst(2)),
+            "KAOSGPS1|192.168.2.2:8765|" + secretHex + "|extra"
+        ]
+        for raw in invalid { XCTAssertNil(PairingPayload.parse(raw)) }
+    }
+
 }
