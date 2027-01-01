@@ -53,4 +53,24 @@ public final class DashboardPreferences {
     public void setCarVisible(boolean visible) {
         preferences.edit().putBoolean("car_visible", visible).apply();
     }
+
+    public boolean isCockpitWeatherVisible() {
+        return preferences.getBoolean("cockpit_weather", true);
+    }
+
+    public boolean isCockpitTripVisible() {
+        return preferences.getBoolean("cockpit_trip", true);
+    }
+
+    public boolean isCockpitMediaVisible() {
+        return preferences.getBoolean("cockpit_media", true);
+    }
+
+    public void setCockpitModules(boolean weather, boolean trip, boolean media) {
+        preferences.edit()
+                .putBoolean("cockpit_weather", weather)
+                .putBoolean("cockpit_trip", trip)
+                .putBoolean("cockpit_media", media)
+                .apply();
+    }
 }

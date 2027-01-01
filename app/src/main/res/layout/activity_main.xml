@@ -35,6 +35,19 @@
             android:textColor="#EEEEF3"
             android:textSize="@dimen/dashboard_heading"/>
 
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/cockpitButton"
+            android:layout_width="104dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/auto_dock_button"
+            android:backgroundTint="@null"
+            android:text="Cockpit"
+            android:textAllCaps="false"
+            android:textColor="#B2FA42"
+            android:textSize="14sp"
+            android:contentDescription="Abrir modo cockpit"/>
+
         <TextClock
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

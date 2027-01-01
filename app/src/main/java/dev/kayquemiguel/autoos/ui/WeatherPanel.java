@@ -26,6 +26,16 @@ import dev.kayquemiguel.autoos.infrastructure.OpenMeteoWeatherClient;
 import dev.kayquemiguel.autoos.infrastructure.WeatherCache;
 
 public final class WeatherPanel implements LocationListener {
+    public interface ReadingListener {
+        void onReading(CharSequence temperature, String detail, int iconResource);
+    }
+
+    private ReadingListener readingListener;
+
+    public void setReadingListener(ReadingListener listener) {
+        readingListener = listener;
+    }
+
     public static final int LOCATION_REQUEST = 340;
     private static final long INTERVAL = WeatherCache.FRESH_AGE_MS;
     private static final long GPS_TIMEOUT_MS = 15000L;
@@ -184,13 +194,21 @@ public final class WeatherPanel implements LocationListener {
         temperature.setText(Math.round(value.getTemperature()) + "°");
         status.setText(source + "\n" + value.getCondition().getDescription()
                 + "\n" + detail + hint);
-        icon.setImageResource(iconFor(value.getCondition()));
+        int resource = iconFor(value.getCondition());
+        icon.setImageResource(resource);
+        if (readingListener != null) {
+            String cache = detail.contains("cache") ? "\n" + detail.substring(detail.indexOf("cache")) : "";
+            readingListener.onReading(temperature.getText(),
+                    source + "\n" + value.getCondition().getDescription() + cache, resource);
+        }
     }
 
     private void unavailable(String message, String hint) {
         temperature.setText("—°");
         status.setText(message + hint);
         icon.setImageResource(R.drawable.ic_weather_unknown);
+        if (readingListener != null)
+            readingListener.onReading(temperature.getText(), message, R.drawable.ic_weather_unknown);
     }
 
     private static int iconFor(WeatherCondition condition) {
