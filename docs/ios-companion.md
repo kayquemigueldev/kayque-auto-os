@@ -2,7 +2,7 @@
 
 The iOS app sends transient Core Location samples to the existing Android
 dashboard using KAOSGPS1 over local TCP 8765. No Android changes are required.
-It is a foreground-only experimental GPS bridge, not a replacement for the
+It is an explicitly started experimental GPS bridge with background location support, not a replacement for the
 vehicle speedometer and not a location provider for Waze or Google Maps.
 
 ## Build on macOS
@@ -40,7 +40,7 @@ Core Location omits its source information. In Xcode or simctl, set a test
 location only after starting the session and granting location permission.
 A static test position might not provide usable speed or speed accuracy. An
 acknowledged update confirms transport, but not real GPS measurement.
-Stop sharing or background the app and confirm the receiver clears the reading.
+Stop sharing and confirm the receiver clears the reading. The simulator is not proof of background delivery; use a physical iPhone with the debugger disconnected.
 
 ## Parked vehicle acceptance
 
@@ -56,9 +56,11 @@ Stop sharing or background the app and confirm the receiver clears the reading.
    receiver, sends encrypted readings and counts transport acknowledgements.
    A valid speed appears only if the required sensor accuracy is available.
    With poor or absent speed accuracy, expect a dash, not a made-up zero.
-5. Stop sharing, switch apps, lock the iPhone, or interrupt Wi-Fi. The central
-   should clear the remote speed. Start a new session manually after returning
-   to the app. Keep the app open for the pilot.
+5. With a confirmed session, lock the iPhone, open Control Centre, and switch
+   apps. Confirm acknowledgements continue without re-entering the key. Interrupt
+   Wi-Fi and then restore it on the same network; the receiver must clear the
+   old speed during the interruption and the Companion should reconnect with the
+   existing in-memory key. Stop sharing explicitly to clear the receiver.
 6. Test a wrong key, denied location/local network permission, and an old fix.
    No sensitive samples are transmitted to a server that cannot authenticate.
    A rejection or disconnect must not retain an old speed on the central.
@@ -94,19 +96,27 @@ stops the bench receiver. This test does not substitute for vehicle validation.
 
 ## Lifecycle and privacy
 
-- Location is sampled only after an explicit tap to share; no background
-  entitlement, server, logging, stored history or saved pairing key.
+- Location is sampled only after an explicit tap to share. The location
+  background mode is enabled solely during that session; the system location
+  indicator remains visible. No Always permission, server, logging, stored
+  history or saved pairing key. Locking the screen is permitted.
 - The TCP client accepts only numeric local IPv4 addresses, has bounded
   frames and deadlines, uses a fresh cryptographic nonce per connection,
   checks the server proof before sending, and waits for each acknowledgement.
 - The sender computes age from the Core Location timestamp and monotonic
   elapsed time, rejects old/future fixes, and marks software-simulated samples.
-- An intermittent connection is retried only while active and fresh GPS is
-  present; repeated network failures stop the session. A malformed protocol
-  response stops immediately. The receiver's own expiration remains active.
-- Leaving the foreground for the background cancels the session, releases
-  location updates, clears the in-memory input/state and restores screen
-  idle behavior. Enter the pairing key again to resume.
+- A fresh location callback drives sending in addition to the foreground
+  timer. Network failures use increasing retry intervals capped at 30 seconds;
+  initial unsuccessful pairing stops after five failures. After at least one
+  confirmed frame, retry while the user-started session is active and a fresh
+  fix is available. Invalid server proof or malformed protocol stops immediately.
+  The receiver's own expiration remains active.
+- Backgrounding no longer stops the session. Stop sharing releases the GPS,
+  cancels transport and clears the in-memory pairing state. Force quitting,
+  system termination, permissions and iOS power/network policies can interrupt
+  background delivery; it is not a guaranteed always-on service. No automatic
+  sharing on a new launch. Test locked-screen delivery on a real iPhone without
+  the Xcode debugger attached; stop sharing when not driving to save battery.
 
 Actual Xcode compilation, Swift tests and interoperability with the physical
 iPhone and central must be verified on macOS/device before accepting this pilot.

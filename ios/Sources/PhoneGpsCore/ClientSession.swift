@@ -63,3 +63,23 @@ struct ClientSession {
         return encoded
     }
 }
+
+/// Initial pairing failures are bounded. After confirmed delivery, an explicitly
+/// started sharing session can ride out outages with capped retry intervals.
+/// The caller must still stop on invalid server proof/protocol, user stop,
+/// permission revocation; suspend transport when no fresh location is available.
+struct ConnectionRetryPolicy {
+    private(set) var confirmed = false
+    private(set) var consecutiveFailures = 0
+
+    mutating func recordAcknowledgement() {
+        confirmed = true
+        consecutiveFailures = 0
+    }
+
+    mutating func recordDisconnect() -> TimeInterval? {
+        consecutiveFailures = min(consecutiveFailures + 1, 5)
+        if !confirmed && consecutiveFailures >= 5 { return nil }
+        return [3.0, 6.0, 12.0, 24.0, 30.0][consecutiveFailures - 1]
+    }
+}

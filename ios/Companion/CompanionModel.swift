@@ -24,8 +24,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
     private var locating = false
     private var nextAttempt: TimeInterval = 0
     private var lastSent: TimeInterval = -.infinity
-    private var failures = 0
-    private var previousIdleTimer = false
+    private var retry = ConnectionRetryPolicy()
     private var sharingStarted = Date.distantPast
 
     init(manager: CLLocationManager = CLLocationManager()) {
@@ -37,6 +36,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         manager.distanceFilter = kCLDistanceFilterNone
         manager.pausesLocationUpdatesAutomatically = false
         manager.allowsBackgroundLocationUpdates = false
+        manager.showsBackgroundLocationIndicator = false
     }
 
     @discardableResult
@@ -56,13 +56,11 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         sharing = true
         authenticated = false
         acknowledged = 0
-        failures = 0
+        retry = ConnectionRetryPolicy()
         nextAttempt = 0
         lastSent = -.infinity
         latest = nil
         sharingStarted = Date()
-        previousIdleTimer = UIApplication.shared.isIdleTimerDisabled
-        UIApplication.shared.isIdleTimerDisabled = true
         status = "Aguardando localização precisa"
         gpsStatus = "Iniciando GPS"
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
@@ -80,6 +78,8 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         ticker?.invalidate()
         ticker = nil
         manager.stopUpdatingLocation()
+        manager.allowsBackgroundLocationUpdates = false
+        manager.showsBackgroundLocationIndicator = false
         locating = false
         closeTransport()
         latest = nil
@@ -90,7 +90,15 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         simulated = false
         gpsStatus = "GPS não compartilhado"
         status = message
-        UIApplication.shared.isIdleTimerDisabled = previousIdleTimer
+        retry = ConnectionRetryPolicy()
+    }
+
+    // Returning from Control Centre, the lock screen or another app must not create a new
+    // sharing session. Check permissions and use only a still-fresh observation.
+    func becameActive() {
+        guard sharing else { return }
+        updateAuthorization()
+        tick()
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
@@ -111,8 +119,13 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
                 return
             }
             if !locating {
+                // A new When-In-Use session must be started while the application is visible.
+                // If the user left before granting permission, defer until becameActive().
+                guard UIApplication.shared.applicationState != .background else { return }
                 locating = true
                 gpsStatus = "Buscando sinal GPS"
+                manager.showsBackgroundLocationIndicator = true
+                manager.allowsBackgroundLocationUpdates = true
                 manager.startUpdatingLocation()
             }
         case .denied, .restricted:
@@ -136,6 +149,9 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         guard newest.timestamp >= sharingStarted else { return }
         if let latest = latest, newest.timestamp <= latest.timestamp { return }
         latest = LocationSample(location: newest)
+        // In the background the OS may suspend regular timers. A Core Location delivery also
+        // drives the authenticated send loop, without relying on the screen remaining awake.
+        tick()
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
@@ -147,6 +163,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         guard sharing else { return }
         if unknown {
             latest = nil
+            tick()
         } else {
             stop(message: "GPS indisponível. Confira as permissões e tente novamente.")
         }
@@ -212,18 +229,17 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
             lastSent = -.infinity
             tick()
         case .acknowledged:
-            failures = 0
+            retry.recordAcknowledgement()
             acknowledged += 1
             status = "Transmitindo para a central"
-        case .disconnected(let message):
+        case .disconnected:
             closeTransport()
-            failures += 1
-            if failures >= 5 {
+            guard let delay = retry.recordDisconnect() else {
                 stop(message: "Central indisponível. Confira o IP, a chave, a permissão de rede local e o dashboard.")
                 return
             }
-            status = message + " Tentando novamente…"
-            nextAttempt = ProcessInfo.processInfo.systemUptime + 3
+            status = "Central desconectada. Reconectando automaticamente."
+            nextAttempt = ProcessInfo.processInfo.systemUptime + delay
         case .invalidReceiver:
             stop(message: "Falha de autenticação ou protocolo. Nenhuma nova leitura será enviada.")
         }

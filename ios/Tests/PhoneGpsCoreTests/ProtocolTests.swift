@@ -107,4 +107,31 @@ final class ProtocolTests: XCTestCase {
         XCTAssertFalse(sample(speed: .nan).isValid)
         XCTAssertThrowsError(try WireProtocol.encode(key: Data(repeating: 0, count: 16), sequence: 1, fix: sample(age: 5000)))
     }
+
+    func testInitialConnectionRetriesAreBounded() {
+        var retry = ConnectionRetryPolicy()
+        XCTAssertFalse(retry.confirmed)
+        XCTAssertEqual(retry.recordDisconnect(), 3)
+        XCTAssertEqual(retry.recordDisconnect(), 6)
+        XCTAssertEqual(retry.recordDisconnect(), 12)
+        XCTAssertEqual(retry.recordDisconnect(), 24)
+        XCTAssertNil(retry.recordDisconnect())
+        XCTAssertNil(retry.recordDisconnect())
+    }
+
+    func testConfirmedSessionRetriesWithCappedBackoffAndResetsAfterAck() {
+        var retry = ConnectionRetryPolicy()
+        retry.recordAcknowledgement()
+        XCTAssertTrue(retry.confirmed)
+        for expected in [3.0, 6.0, 12.0, 24.0, 30.0, 30.0, 30.0] {
+            XCTAssertEqual(retry.recordDisconnect(), expected)
+        }
+        retry.recordAcknowledgement()
+        XCTAssertEqual(retry.consecutiveFailures, 0)
+        XCTAssertEqual(retry.recordDisconnect(), 3)
+        let newSession = ConnectionRetryPolicy()
+        XCTAssertFalse(newSession.confirmed)
+        XCTAssertEqual(newSession.consecutiveFailures, 0)
+    }
+
 }

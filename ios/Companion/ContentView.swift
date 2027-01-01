@@ -23,7 +23,7 @@ struct ContentView: View {
                     header
                     liveCard
                     connectionCard
-                    Text("A transmissão funciona com o Companion aberto e a central na mesma rede Wi-Fi. Ao sair do app, o GPS para de ser compartilhado.")
+                    Text("O GPS continua compartilhado durante a sessão, inclusive com a tela bloqueada. Mantenha a central na mesma rede Wi-Fi. Toque em Parar compartilhamento quando terminar.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -41,8 +41,10 @@ struct ContentView: View {
             }
         }
         .onChange(of: scenePhase) { phase in
-            if phase == .background {
-                model.stop(message: "Transmissão encerrada ao sair do app")
+            if phase == .active {
+                model.becameActive()
+            } else if phase == .background {
+                // Clear any unsubmitted input; the explicitly started session remains active.
                 key = ""
             }
         }
