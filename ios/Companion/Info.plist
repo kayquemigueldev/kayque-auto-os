@@ -28,9 +28,12 @@
     <string>Conectar à central Kayque Auto OS na rede local para compartilhar o GPS com criptografia.</string>
     <key>NSCameraUsageDescription</key>
     <string>Ler o QR Code de pareamento da central Kayque Auto OS pela câmera, sem enviar imagens ou dados a um servidor.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Conectar à central Kayque Auto OS por Bluetooth LE para enviar GPS criptografado sem internet.</string>
     <key>UIBackgroundModes</key>
     <array>
         <string>location</string>
+        <string>bluetooth-central</string>
     </array>
     <key>UIApplicationSceneManifest</key>
     <dict>

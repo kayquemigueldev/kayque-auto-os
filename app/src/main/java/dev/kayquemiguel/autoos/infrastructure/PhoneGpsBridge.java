@@ -2,6 +2,7 @@ package dev.kayquemiguel.autoos.infrastructure;
 
 import android.content.Context;
 import android.os.SystemClock;
+import java.util.UUID;
 
 /** Process-scoped opt-in; pairing secret is never persisted or included in diagnostics. */
 public final class PhoneGpsBridge {
@@ -9,6 +10,8 @@ public final class PhoneGpsBridge {
     public static PhoneGpsBridge get() { return INSTANCE; }
     private byte[] secret;
     private PhoneGpsReceiver receiver;
+    private BleGpsReceiver ble;
+    private UUID bleId;
 
     private PhoneGpsBridge() {}
 
@@ -18,9 +21,17 @@ public final class PhoneGpsBridge {
         if (secret == null) secret = PhoneGpsProtocol.random16();
     }
 
+    public synchronized void enableBle() {
+        if (secret == null) secret = PhoneGpsProtocol.random16();
+        if (bleId == null) bleId = UUID.randomUUID();
+    }
+
+    public synchronized UUID bleService() { return bleId; }
+
     public synchronized void disable() {
         stop();
         secret = null;
+        bleId = null;
     }
 
     public synchronized String pairingKey() {
@@ -29,7 +40,13 @@ public final class PhoneGpsBridge {
 
     public synchronized void start(Context context) {
         stop();
-        if (secret == null || PhoneGpsNetwork.needsPermission(context)) return;
+        if (secret == null) return;
+        if (bleId != null) {
+            ble = new BleGpsReceiver(context, bleId, secret);
+            ble.start();
+            return;
+        }
+        if (PhoneGpsNetwork.needsPermission(context)) return;
         receiver = new PhoneGpsReceiver(PhoneGpsNetwork.addresses(context), PhoneGpsProtocol.PORT,
                 secret, SystemClock::elapsedRealtimeNanos);
         receiver.start();
@@ -38,13 +55,16 @@ public final class PhoneGpsBridge {
     public synchronized void stop() {
         if (receiver != null) receiver.close();
         receiver = null;
+        if (ble != null) ble.close();
+        ble = null;
     }
 
     public synchronized PhoneGpsReceiver.Received latest() {
-        return receiver == null ? null : receiver.latest();
+        return bleId != null ? (ble == null ? null : ble.latest()) : (receiver == null ? null : receiver.latest());
     }
 
     public synchronized String waitingStatus(Context context) {
+        if (bleId != null) return ble == null ? "Iniciando BLE" : ble.status();
         if (PhoneGpsNetwork.needsPermission(context)) return "Autorizar rede local";
         if (receiver == null || receiver.isStarting()) return "Iniciando GPS celular";
         if (!receiver.isListening()) return "Receptor celular indisponível";

@@ -32,9 +32,23 @@ public final class PhoneGpsPairingCode {
     }
 
     public static BitMatrix matrix(InetAddress address, String key, int size) throws WriterException {
+        return matrixFor(payload(address, key), size);
+    }
+
+    public static String blePayload(java.util.UUID service, String key) {
+        if (service == null || key == null || !key.matches("[0-9a-f]{32}"))
+            throw new IllegalArgumentException("Invalid BLE invitation");
+        return "KAOSBLE1|" + service.toString() + "|" + key;
+    }
+
+    public static BitMatrix bleMatrix(java.util.UUID service, String key, int size) throws WriterException {
+        return matrixFor(blePayload(service, key), size);
+    }
+
+    private static BitMatrix matrixFor(String value, int size) throws WriterException {
         Map<EncodeHintType, Object> hints = new EnumMap<>(EncodeHintType.class);
         hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
         hints.put(EncodeHintType.MARGIN, 4);
-        return new QRCodeWriter().encode(payload(address, key), BarcodeFormat.QR_CODE, size, size, hints);
+        return new QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, size, size, hints);
     }
 }

@@ -17,6 +17,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsBridge;
+import dev.kayquemiguel.autoos.infrastructure.BleGpsReceiver;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsNetwork;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsPairingCode;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsProtocol;
@@ -35,15 +36,32 @@ public final class PhoneGpsSettingsPanel {
     public void show() {
         if (!bridge.isEnabled()) {
             new AlertDialog.Builder(screen).setTitle("GPS pelo celular")
-                    .setMessage("Receba dados do celular pela mesma rede Wi-Fi. "
-                            + "O velocímetro usará somente essa fonte enquanto estiver ativada. "
-                            + "O receptor funciona apenas com o dashboard aberto, e a chave dura até o app ser encerrado. "
-                            + "Ainda não fornece GPS para outros aplicativos.")
+                    .setMessage("Escolha Wi-Fi ou Bluetooth LE (experimental). "
+                            + "BLE transmite o GPS sem depender da internet, se a central for compatível. "
+                            + "O dashboard deve permanecer aberto. Não fornece GPS a outros aplicativos.")
                     .setNegativeButton("Cancelar", null)
-                    .setPositiveButton("Ativar", (dialog, which) -> {
+                    .setNeutralButton("Bluetooth LE", (dialog, which) -> {
+                        if (BleGpsReceiver.needsPermission(screen)) {
+                            screen.requestPermissions(new String[] {
+                                    android.Manifest.permission.BLUETOOTH_CONNECT,
+                                    android.Manifest.permission.BLUETOOTH_ADVERTISE }, 354);
+                            Toast.makeText(screen, "Autorize Bluetooth e abra novamente.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        String problem = BleGpsReceiver.capability(screen);
+                        if (problem != null) {
+                            new AlertDialog.Builder(screen).setTitle("Bluetooth LE")
+                                    .setMessage(problem + "\nUse o Wi-Fi por enquanto.")
+                                    .setPositiveButton("OK", null).show();
+                            return;
+                        }
+                        bridge.enableBle();
+                        show();
+                    })
+                    .setPositiveButton("Wi-Fi", (dialog, which) -> {
                         if (PhoneGpsNetwork.needsPermission(screen)) {
                             screen.requestPermissions(new String[]{PhoneGpsNetwork.LOCAL_PERMISSION}, 353);
-                            Toast.makeText(screen, "Permita a rede local e abra esta opção novamente.", Toast.LENGTH_LONG).show();
+                            Toast.makeText(screen, "Autorize a rede local e abra novamente.", Toast.LENGTH_LONG).show();
                             return;
                         }
                         bridge.enable();
@@ -52,7 +70,7 @@ public final class PhoneGpsSettingsPanel {
             return;
         }
         String code = bridge.pairingKey();
-        String addresses = PhoneGpsNetwork.endpoints(screen);
+        String addresses = bridge.bleService() == null ? PhoneGpsNetwork.endpoints(screen) : "BLE: " + bridge.bleService();
         AlertDialog dialog = new AlertDialog.Builder(screen).setTitle("GPS pelo celular")
                 .setView(pairingView(addresses, code))
                 .setNegativeButton("Fechar", null)
@@ -88,18 +106,15 @@ public final class PhoneGpsSettingsPanel {
 
         // Prefer the first usable address; all addresses remain visible for manual pairing.
         Bitmap qr = null;
-        for (InetAddress address : PhoneGpsNetwork.addresses(screen)) {
+        if (bridge.bleService() != null) {
+            try {
+                qr = bitmap(PhoneGpsPairingCode.bleMatrix(bridge.bleService(), code, dp(180)));
+            } catch (IllegalArgumentException | WriterException ignored) {}
+        } else for (InetAddress address : PhoneGpsNetwork.addresses(screen)) {
             if (address.isLoopbackAddress()) continue;
             try {
                 BitMatrix matrix = PhoneGpsPairingCode.matrix(address, code, dp(180));
-                int width = matrix.getWidth(), height = matrix.getHeight();
-                int[] pixels = new int[width * height];
-                for (int y = 0; y < height; y++) {
-                    for (int x = 0; x < width; x++) {
-                        pixels[y * width + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
-                    }
-                }
-                qr = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
+                qr = bitmap(matrix);
                 break;
             } catch (IllegalArgumentException | WriterException ignored) {
                 // No eligible address/QR: the manual workflow remains available.
@@ -121,16 +136,27 @@ public final class PhoneGpsSettingsPanel {
 
         TextView instructions = new TextView(screen);
         instructions.setTextSize(14);
-        instructions.setText((qr != null
+        instructions.setText((bridge.bleService() != null
+                ? "Bluetooth LE experimental. Leia o QR no Companion. Volte ao dashboard e conecte.\n\n"
+                : qr != null
                 ? "No Companion, toque em Ler QR Code. Depois volte ao dashboard e confirme a conexão no iPhone.\n\n"
                 : "Sem QR disponível. Confira o Wi-Fi ou use o pareamento manual.\n\n")
-                + "IP da central:\n" + addresses + "\n\nChave de pareamento:\n" + code
+                + (bridge.bleService() == null ? "IP da central:\n" : "Identificador Bluetooth:\n") + addresses + "\n\nChave de pareamento:\n" + code
                 + "\n\nNão compartilhe a chave ou o QR. Desative e reative para gerar outra chave.");
         LinearLayout.LayoutParams textSize = wide
                 ? new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 : new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         row.addView(instructions, textSize);
         return scroll;
+    }
+
+    private Bitmap bitmap(BitMatrix matrix) {
+        int width = matrix.getWidth(), height = matrix.getHeight();
+        int[] pixels = new int[width * height];
+        for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+                pixels[y * width + x] = matrix.get(x, y) ? Color.BLACK : Color.WHITE;
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888);
     }
 
     private int dp(int value) {

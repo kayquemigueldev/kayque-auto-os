@@ -8,7 +8,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 import static androidx.test.espresso.Espresso.onView;
-import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.scrollTo;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
@@ -40,10 +39,40 @@ public class PhoneGpsBridgeInstrumentedTest {
         bridge.disable();
         try (ActivityScenario<SettingsActivity> scenario = ActivityScenario.launch(SettingsActivity.class)) {
             onView(withId(R.id.phoneGpsSettingsButton)).perform(scrollTo(), click());
-            onView(withText("Ativar")).check(matches(isDisplayed()));
+            onView(withText("Wi-Fi")).check(matches(isDisplayed()));
+            onView(withText("Bluetooth LE")).check(matches(isDisplayed()));
             assertFalse(bridge.isEnabled());
-            pressBack();
+            assertNull(bridge.bleService());
+            onView(withText("Cancelar")).perform(click());
             assertFalse(bridge.isEnabled());
+            assertNull(bridge.bleService());
+        } finally { bridge.disable(); }
+    }
+
+    @Test public void bleInvitationIsExplicitAndRotatesAfterDisable() {
+        PhoneGpsBridge bridge = PhoneGpsBridge.get();
+        bridge.disable();
+        try {
+            bridge.enable();
+            assertNull(bridge.bleService());
+            bridge.disable();
+            bridge.enableBle();
+            java.util.UUID service = bridge.bleService();
+            String key = bridge.pairingKey();
+            assertTrue(bridge.isEnabled());
+            assertNotNull(service);
+            assertTrue(key.matches("[0-9a-f]{32}"));
+            assertNull(bridge.latest());
+            bridge.enableBle();
+            assertEquals(service, bridge.bleService());
+            assertEquals(key, bridge.pairingKey());
+            bridge.disable();
+            assertFalse(bridge.isEnabled());
+            assertNull(bridge.bleService());
+            assertEquals("", bridge.pairingKey());
+            bridge.enableBle();
+            assertNotEquals(service, bridge.bleService());
+            assertNotEquals(key, bridge.pairingKey());
         } finally { bridge.disable(); }
     }
 

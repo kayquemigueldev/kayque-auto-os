@@ -3,6 +3,21 @@ import Foundation
 enum LocalEndpoint {
     static let port: UInt16 = 8765
 
+    // The BLE service is a randomly generated UUID, not an IP or remote URI.
+    static func bleService(_ input: String) -> UUID? {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value.hasPrefix("ble:") else { return nil }
+        let raw = String(value.dropFirst(4))
+        guard raw.utf8.count == 36, let uuid = UUID(uuidString: raw),
+              uuid.uuidString.lowercased() == raw.lowercased() else { return nil }
+        return uuid
+    }
+
+    static func transportAddress(_ input: String) -> String? {
+        if let service = bleService(input) { return "ble:" + service.uuidString.lowercased() }
+        return address(input)
+    }
+
     // Accept only the numeric local IPv4 displayed by the Android setup dialog.
     // Never resolve hostnames or connect to arbitrary public servers.
     static func address(_ input: String) -> String? {
@@ -35,12 +50,17 @@ struct PairingPayload {
     static func parse(_ raw: String) -> PairingPayload? {
         guard raw.utf8.count <= 80 else { return nil }
         let parts = raw.split(separator: "|", omittingEmptySubsequences: false)
-        guard parts.count == 3, parts[0] == "KAOSGPS1",
-              let ip = LocalEndpoint.address(String(parts[1])),
-              String(parts[1]) == "\(ip):\(LocalEndpoint.port)",
-              parts[2].utf8.count == 32,
+        guard parts.count == 3, parts[2].utf8.count == 32,
               parts[2].utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) })
         else { return nil }
-        return PairingPayload(address: String(parts[1]), key: String(parts[2]).lowercased())
+        let key = String(parts[2]).lowercased()
+        if parts[0] == "KAOSBLE1", let uuid = LocalEndpoint.bleService("ble:" + String(parts[1])),
+           uuid.uuidString.lowercased() == String(parts[1]).lowercased() {
+            return PairingPayload(address: "ble:" + uuid.uuidString.lowercased(), key: key)
+        }
+        guard parts[0] == "KAOSGPS1",
+              let ip = LocalEndpoint.address(String(parts[1])),
+              String(parts[1]) == "\(ip):\(LocalEndpoint.port)" else { return nil }
+        return PairingPayload(address: String(parts[1]), key: key)
     }
 }

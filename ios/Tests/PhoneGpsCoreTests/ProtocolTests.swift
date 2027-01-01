@@ -143,6 +143,18 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(PairingPayload.parse("KAOSGPS1|10.0.0.2:8765|" + secretHex.uppercased())?.key, secretHex)
     }
 
+    func testBleInvitationIsLocalAndVersioned() {
+        let id = "4f5a9231-4f2e-4e0c-8677-b6690bf9eea1"
+        let payload = PairingPayload.parse("KAOSBLE1|" + id + "|" + secretHex)
+        XCTAssertEqual(payload?.address, "ble:" + id)
+        XCTAssertEqual(payload?.key, secretHex)
+        XCTAssertEqual(LocalEndpoint.transportAddress("ble:" + id), "ble:" + id)
+        XCTAssertNil(LocalEndpoint.address("ble:" + id))
+        XCTAssertNil(PairingPayload.parse("KAOSBLE1|192.168.2.2|" + secretHex))
+        XCTAssertNil(PairingPayload.parse("KAOSBLE1|" + id + "|" + secretHex + "|x"))
+        XCTAssertNil(LocalEndpoint.transportAddress("ble:https://example.test"))
+    }
+
     func testPairingPayloadRejectsUntrustedDestinationsAndMalformedCodes() {
         let invalid = [
             "https://example.test",

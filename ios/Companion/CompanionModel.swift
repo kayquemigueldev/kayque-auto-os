@@ -42,8 +42,8 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
     @discardableResult
     func start(address input: String, pairingKey: String) -> Bool {
         guard !sharing else { return false }
-        guard let local = LocalEndpoint.address(input) else {
-            status = "Informe o IPv4 local exibido na central."
+        guard let local = LocalEndpoint.transportAddress(input) else {
+            status = "Leia o QR Bluetooth ou informe o IPv4 local exibido na central."
             return false
         }
         guard let key = try? WireProtocol.unhex(pairingKey.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -207,7 +207,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         do {
             let socket = try LocalGpsConnection(address: address, secret: secret)
             transport = socket
-            status = "Conectando à central"
+            status = LocalEndpoint.bleService(address) == nil ? "Conectando à central" : "Buscando central Bluetooth"
             socket.onEvent = { [weak self, weak socket] event in
                 guard let self = self, let socket = socket,
                       self.sharing, self.transport === socket else { return }
@@ -231,7 +231,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         case .acknowledged:
             retry.recordAcknowledgement()
             acknowledged += 1
-            status = "Transmitindo para a central"
+            status = address.flatMap { LocalEndpoint.bleService($0) } == nil ? "Transmitindo para a central" : "Transmitindo por Bluetooth"
         case .disconnected:
             closeTransport()
             guard let delay = retry.recordDisconnect() else {

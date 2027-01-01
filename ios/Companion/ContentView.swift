@@ -29,7 +29,7 @@ struct ContentView: View {
                     header
                     liveCard
                     connectionCard
-                    Text("O GPS continua compartilhado durante a sessão, inclusive com a tela bloqueada. Mantenha a central na mesma rede Wi-Fi. Toque em Parar compartilhamento quando terminar.")
+                    Text("O GPS continua compartilhado durante a sessão, inclusive com a tela bloqueada. Use Bluetooth LE ou mantenha a central na mesma rede Wi-Fi. Toque em Parar compartilhamento quando terminar.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -205,8 +205,8 @@ struct ContentView: View {
                     Text(pairingMessage).font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            Text("IP da central").font(.caption).foregroundStyle(.secondary)
-            TextField("192.168.x.x", text: $address)
+            Text(LocalEndpoint.bleService(address) == nil ? "IP da central" : "Central Bluetooth").font(.caption).foregroundStyle(.secondary)
+            TextField("192.168.x.x ou QR Bluetooth", text: $address)
                 .textContentType(.none)
                 .keyboardType(.numbersAndPunctuation)
                 .autocorrectionDisabled()
