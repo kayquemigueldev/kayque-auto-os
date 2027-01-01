@@ -66,11 +66,18 @@ public final class DashboardPreferences {
         return preferences.getBoolean("cockpit_media", true);
     }
 
-    public void setCockpitModules(boolean weather, boolean trip, boolean media) {
+    public boolean isCockpitGolfVisible() {
+        // Preserve a previously saved speedometer-only configuration when upgrading.
+        return preferences.getBoolean("cockpit_golf",
+                isCockpitWeatherVisible() || isCockpitTripVisible() || isCockpitMediaVisible());
+    }
+
+    public void setCockpitModules(boolean weather, boolean trip, boolean media, boolean golf) {
         preferences.edit()
                 .putBoolean("cockpit_weather", weather)
                 .putBoolean("cockpit_trip", trip)
                 .putBoolean("cockpit_media", media)
+                .putBoolean("cockpit_golf", golf)
                 .apply();
     }
 }
