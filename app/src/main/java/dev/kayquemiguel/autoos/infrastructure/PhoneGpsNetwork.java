@@ -11,8 +11,11 @@ import android.os.Build;
 
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.Enumeration;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,7 +30,7 @@ public final class PhoneGpsNetwork {
                 != PackageManager.PERMISSION_GRANTED;
     }
 
-    /** Bind only to IPv4 loopback plus private addresses of Wi-Fi/Ethernet networks. */
+    /** Bind only to IPv4 loopback plus local Wi-Fi/Ethernet/hotspot addresses. */
     public static List<InetAddress> addresses(Context context) {
         Set<InetAddress> result = new LinkedHashSet<>();
         try { result.add(InetAddress.getByAddress(new byte[]{127, 0, 0, 1})); }
@@ -35,8 +38,7 @@ public final class PhoneGpsNetwork {
         if (needsPermission(context)) return new ArrayList<>(result);
         try {
             ConnectivityManager manager = context.getSystemService(ConnectivityManager.class);
-            if (manager == null) return new ArrayList<>(result);
-            for (Network network : manager.getAllNetworks()) {
+            if (manager != null) for (Network network : manager.getAllNetworks()) {
                 NetworkCapabilities caps = manager.getNetworkCapabilities(network);
                 if (caps == null || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
                         || (!caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
@@ -51,7 +53,35 @@ public final class PhoneGpsNetwork {
                 }
             }
         } catch (RuntimeException ignored) {}
+        // Legacy Android tethering may not report its downstream AP through
+        // ConnectivityManager. Only inspect assigned addresses as a fallback.
+        if (result.size() == 1) addHotspotAddresses(result);
         return new ArrayList<>(result);
+    }
+
+    private static void addHotspotAddresses(Set<InetAddress> result) {
+        List<InetAddress> candidates = new ArrayList<>();
+        try {
+            Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
+            if (interfaces == null) return;
+            while (interfaces.hasMoreElements()) {
+                NetworkInterface iface = interfaces.nextElement();
+                try {
+                    if (!iface.isUp() || iface.isLoopback() || iface.isPointToPoint()) continue;
+                    Enumeration<InetAddress> addresses = iface.getInetAddresses();
+                    while (addresses.hasMoreElements()) {
+                        InetAddress address = addresses.nextElement();
+                        if (HotspotAddressPolicy.accepts(iface.getName(), address)) candidates.add(address);
+                    }
+                } catch (SocketException | SecurityException ignored) {
+                    // An unavailable interface must not prevent other candidates.
+                }
+            }
+        } catch (SocketException | SecurityException ignored) {}
+        for (InetAddress address : HotspotAddressPolicy.ordered(candidates)) {
+            result.add(address);
+            if (result.size() >= 3) break;
+        }
     }
 
     public static String endpoints(Context context) {
@@ -61,6 +91,6 @@ public final class PhoneGpsNetwork {
             if (lines.length() > 0) lines.append("\n");
             lines.append(address.getHostAddress()).append(':').append(PhoneGpsProtocol.PORT);
         }
-        return lines.length() == 0 ? "Sem IPv4 local Wi-Fi/Ethernet" : lines.toString();
+        return lines.length() == 0 ? "Sem IPv4 local Wi-Fi/Ethernet/hotspot" : lines.toString();
     }
 }

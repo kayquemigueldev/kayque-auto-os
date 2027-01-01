@@ -137,8 +137,8 @@ public final class PhoneGpsSettingsPanel {
         instructions.setText((bridge.bleService() != null
                 ? "Bluetooth LE experimental (iPhone anuncia). Leia o QR no Companion atualizado. Volte ao dashboard e conecte com o iPhone desbloqueado. Aguarde a primeira leitura antes de bloquear. Se desconectar, reabra o Companion.\n\n"
                 : qr != null
-                ? "No Companion, toque em Ler QR Code. Depois volte ao dashboard e confirme a conexão no iPhone.\n\n"
-                : "Sem QR disponível. Confira o Wi-Fi ou use o pareamento manual.\n\n")
+                ? "Conecte o iPhone à mesma rede Wi-Fi ou ao ponto de acesso da central. No Companion, leia o QR. Volte ao dashboard e confirme a conexão.\n\n"
+                : "Sem QR disponível. Confira a rede Wi-Fi ou ligue o ponto de acesso da central e reabra esta tela.\n\n")
                 + (bridge.bleService() == null ? "IP da central:\n" : "Identificador Bluetooth:\n") + addresses + "\n\nChave de pareamento:\n" + code
                 + "\n\nNão compartilhe a chave ou o QR. Desative e reative para gerar outra chave.");
         LinearLayout.LayoutParams textSize = wide
