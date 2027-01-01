@@ -42,10 +42,8 @@ public final class PhoneGpsSettingsPanel {
                     .setNegativeButton("Cancelar", null)
                     .setNeutralButton("Bluetooth LE", (dialog, which) -> {
                         if (BleGpsReceiver.needsPermission(screen)) {
-                            screen.requestPermissions(new String[] {
-                                    android.Manifest.permission.BLUETOOTH_CONNECT,
-                                    android.Manifest.permission.BLUETOOTH_ADVERTISE }, 354);
-                            Toast.makeText(screen, "Autorize Bluetooth e abra novamente.", Toast.LENGTH_LONG).show();
+                            screen.requestPermissions(BleGpsReceiver.permissions(), 354);
+                            Toast.makeText(screen, "Autorize Bluetooth/localização e abra novamente.", Toast.LENGTH_LONG).show();
                             return;
                         }
                         String problem = BleGpsReceiver.capability(screen);
@@ -70,7 +68,7 @@ public final class PhoneGpsSettingsPanel {
             return;
         }
         String code = bridge.pairingKey();
-        String addresses = bridge.bleService() == null ? PhoneGpsNetwork.endpoints(screen) : "BLE: " + bridge.bleService();
+        String addresses = bridge.bleService() == null ? PhoneGpsNetwork.endpoints(screen) : "ble2:" + bridge.bleService();
         AlertDialog dialog = new AlertDialog.Builder(screen).setTitle("GPS pelo celular")
                 .setView(pairingView(addresses, code))
                 .setNegativeButton("Fechar", null)
@@ -137,7 +135,7 @@ public final class PhoneGpsSettingsPanel {
         TextView instructions = new TextView(screen);
         instructions.setTextSize(14);
         instructions.setText((bridge.bleService() != null
-                ? "Bluetooth LE experimental. Leia o QR no Companion. Volte ao dashboard e conecte.\n\n"
+                ? "Bluetooth LE experimental (iPhone anuncia). Leia o QR no Companion atualizado. Volte ao dashboard e conecte com o iPhone desbloqueado. Aguarde a primeira leitura antes de bloquear. Se desconectar, reabra o Companion.\n\n"
                 : qr != null
                 ? "No Companion, toque em Ler QR Code. Depois volte ao dashboard e confirme a conexão no iPhone.\n\n"
                 : "Sem QR disponível. Confira o Wi-Fi ou use o pareamento manual.\n\n")

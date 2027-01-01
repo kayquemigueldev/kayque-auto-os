@@ -178,6 +178,11 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
             return
         }
         let now = ProcessInfo.processInfo.systemUptime
+        let ble = address.flatMap { LocalEndpoint.bleService($0) } != nil
+        // iOS hides advertised service UUIDs from Android when the phone is locked.
+        // Establish new BLE connections only in the foreground; preserve an existing link.
+        if ble, transport == nil, now >= nextAttempt,
+           UIApplication.shared.applicationState == .active { connect() }
         guard let fix = latest?.current(uptime: now) else {
             // No fake zero, no keep-alive pretending to be a fresh reading.
             latest = nil
@@ -185,8 +190,10 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
             accuracy = nil
             simulated = false
             gpsStatus = "Aguardando GPS recente"
-            if transport != nil { closeTransport() }
-            status = "Sem leitura GPS recente"
+            if !ble {
+                if transport != nil { closeTransport() }
+                status = "Sem leitura GPS recente"
+            } else if authenticated { status = "Bluetooth conectado · aguardando GPS recente" }
             return
         }
         speed = fix.speedKmh
@@ -195,7 +202,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         gpsStatus = fix.simulated ? "Localização simulada" :
             (fix.speedKmh == nil ? "Posição recebida • velocidade indisponível" : "GPS ativo")
         if transport == nil {
-            if now >= nextAttempt { connect() }
+            if !ble, now >= nextAttempt { connect() }
         } else if authenticated, let transport = transport, transport.canSend, now - lastSent >= 0.95 {
             lastSent = now
             transport.send(fix)
@@ -207,7 +214,7 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
         do {
             let socket = try LocalGpsConnection(address: address, secret: secret)
             transport = socket
-            status = LocalEndpoint.bleService(address) == nil ? "Conectando à central" : "Buscando central Bluetooth"
+            status = LocalEndpoint.bleService(address) == nil ? "Conectando à central" : "Aguardando busca Bluetooth da central"
             socket.onEvent = { [weak self, weak socket] event in
                 guard let self = self, let socket = socket,
                       self.sharing, self.transport === socket else { return }
@@ -221,6 +228,8 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
 
     private func handle(_ event: LocalGpsConnection.Event) {
         switch event {
+        case .waitingForCentral:
+            status = "Aguardando central Bluetooth · mantenha o Companion aberto"
         case .authenticating:
             status = "Autenticando a central"
         case .authenticated:
@@ -234,11 +243,20 @@ final class CompanionModel: NSObject, ObservableObject, CLLocationManagerDelegat
             status = address.flatMap { LocalEndpoint.bleService($0) } == nil ? "Transmitindo para a central" : "Transmitindo por Bluetooth"
         case .disconnected:
             closeTransport()
-            guard let delay = retry.recordDisconnect() else {
-                stop(message: "Central indisponível. Confira o IP, a chave, a permissão de rede local e o dashboard.")
+            let ble = address.flatMap { LocalEndpoint.bleService($0) } != nil
+            if ble, UIApplication.shared.applicationState != .active {
+                // Do not spend retries when the OS cannot advertise to Android.
+                status = "Bluetooth desconectado. Reabra o Companion para reconectar."
+                nextAttempt = ProcessInfo.processInfo.systemUptime
                 return
             }
-            status = "Central desconectada. Reconectando automaticamente."
+            guard let delay = retry.recordDisconnect() else {
+                stop(message: ble ? "Central BLE indisponível. Confira o Bluetooth e o dashboard."
+                    : "Central indisponível. Confira o IP, a chave, a permissão de rede local e o dashboard.")
+                return
+            }
+            status = ble ? "Bluetooth desconectado. Mantenha o Companion aberto para reconectar."
+                : "Central desconectada. Reconectando automaticamente."
             nextAttempt = ProcessInfo.processInfo.systemUptime + delay
         case .invalidReceiver:
             stop(message: "Falha de autenticação ou protocolo. Nenhuma nova leitura será enviada.")

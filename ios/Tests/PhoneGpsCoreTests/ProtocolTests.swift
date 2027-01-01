@@ -145,14 +145,16 @@ final class ProtocolTests: XCTestCase {
 
     func testBleInvitationIsLocalAndVersioned() {
         let id = "4f5a9231-4f2e-4e0c-8677-b6690bf9eea1"
-        let payload = PairingPayload.parse("KAOSBLE1|" + id + "|" + secretHex)
-        XCTAssertEqual(payload?.address, "ble:" + id)
+        let payload = PairingPayload.parse("KAOSBLE2|" + id + "|" + secretHex)
+        XCTAssertEqual(payload?.address, "ble2:" + id)
         XCTAssertEqual(payload?.key, secretHex)
-        XCTAssertEqual(LocalEndpoint.transportAddress("ble:" + id), "ble:" + id)
-        XCTAssertNil(LocalEndpoint.address("ble:" + id))
-        XCTAssertNil(PairingPayload.parse("KAOSBLE1|192.168.2.2|" + secretHex))
-        XCTAssertNil(PairingPayload.parse("KAOSBLE1|" + id + "|" + secretHex + "|x"))
-        XCTAssertNil(LocalEndpoint.transportAddress("ble:https://example.test"))
+        XCTAssertEqual(LocalEndpoint.transportAddress("ble2:" + id), "ble2:" + id)
+        XCTAssertNil(LocalEndpoint.address("ble2:" + id))
+        XCTAssertNil(PairingPayload.parse("KAOSBLE2|192.168.2.2|" + secretHex))
+        XCTAssertNil(PairingPayload.parse("KAOSBLE2|" + id + "|" + secretHex + "|x"))
+        XCTAssertNil(LocalEndpoint.transportAddress("ble2:https://example.test"))
+        XCTAssertNil(PairingPayload.parse("KAOSBLE1|" + id + "|" + secretHex))
+        XCTAssertNil(LocalEndpoint.transportAddress("ble:" + id))
     }
 
     func testPairingPayloadRejectsUntrustedDestinationsAndMalformedCodes() {

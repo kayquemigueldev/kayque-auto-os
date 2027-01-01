@@ -60,9 +60,27 @@ public class BleGpsSessionTest {
         catch (GeneralSecurityException expected) {}
     }
 
+    @Test public void partialFrameIsVisibleToTransportWatchdog() throws Exception {
+        BleGpsSession session = new BleGpsSession(secret);
+        byte[] server = PhoneGpsProtocol.unhex(session.hello().split(" ")[1],16);
+        assertFalse(session.hasPartialLine());
+        byte[] auth = ("AUTH " + PhoneGpsProtocol.hex(client) + " " +
+                PhoneGpsProtocol.hex(PhoneGpsProtocol.proof(secret,"client",server,client)) + "\n")
+                .getBytes(StandardCharsets.US_ASCII);
+        assertNull(session.accept(Arrays.copyOfRange(auth,0,20),100));
+        assertTrue(session.hasPartialLine());
+        String reply = null;
+        for (int i=20;i<auth.length;i+=20)
+            reply=session.accept(Arrays.copyOfRange(auth,i,Math.min(i+20,auth.length)),100+i);
+        assertTrue(reply.startsWith("AUTHOK "));
+        assertTrue(session.authenticated());
+        assertFalse(session.hasPartialLine());
+        assertNull(session.latest());
+    }
+
     @Test public void qrInvitationMatchesSwift() {
         String id = "4f5a9231-4f2e-4e0c-8677-b6690bf9eea1";
         String key = "0123456789abcdef0123456789abcdef";
-        assertEquals("KAOSBLE1|" + id + "|" + key, PhoneGpsPairingCode.blePayload(UUID.fromString(id),key));
+        assertEquals("KAOSBLE2|" + id + "|" + key, PhoneGpsPairingCode.blePayload(UUID.fromString(id),key));
     }
 }

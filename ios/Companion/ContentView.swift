@@ -29,7 +29,7 @@ struct ContentView: View {
                     header
                     liveCard
                     connectionCard
-                    Text("O GPS continua compartilhado durante a sessão, inclusive com a tela bloqueada. Use Bluetooth LE ou mantenha a central na mesma rede Wi-Fi. Toque em Parar compartilhamento quando terminar.")
+                    Text("No Wi-Fi, mantenha a central na mesma rede. No Bluetooth LE experimental, conecte com o Companion aberto e aguarde a primeira leitura antes de bloquear. Se perder a conexão BLE, reabra o app. Toque em Parar compartilhamento quando terminar.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

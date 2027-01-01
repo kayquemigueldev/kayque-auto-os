@@ -1,40 +1,46 @@
-# BLE GPS — experimental RC3
+# BLE GPS - experimental RC5 (reversed roles)
 
-The existing Wi-Fi GPS remains available. The BLE option runs without IP or
-internet, using Android as a GATT peripheral and iOS as a service-filtered
-central. It does not replace the classic Bluetooth audio/AVRCP connection.
+RC3's Android-peripheral mode failed on the 8227L because the device reported
+no LE advertising support. RC5 reverses only the BLE transport: Android scans
+for a private service UUID and connects as GATT central; iPhone Companion
+publishes the service as peripheral. Wi-Fi GPS and classic Bluetooth audio
+are unchanged. BLE still requires working LE scanning and GATT on the head unit.
 
-- The central generates a random service UUID and temporary 128-bit pairing
-  key. Only the service UUID is advertised. Read the private QR with Companion.
-- GATT writes and indications are bounded to 20 bytes, compatible with the
-  default ATT MTU. The existing mutual HMAC authentication and AES-GCM GPS
-  frames are reused. No location or key is logged or persisted.
-- One connection at a time, sequence checks and bounded handshake/data
-  deadlines. Lost readings are cleared on disconnect. Map and speed use the
-  same age/quality policies as Wi-Fi.
-- No Android mock location, system-level GPS injection, or offline map
-  downloads. Existing map tiles still need connectivity unless already cached.
-- The mode is session-scoped and explicitly selected in GPS pelo celular.
-  Disable it and select Wi-Fi to go back. Changing modes generates a new key.
+- New versioned QR `KAOSBLE2` / `ble2:` distinguishes incompatible RC3 BLE
+  roles. Both apps must be updated; the existing Wi-Fi QR is unchanged.
+- The pairing secret is temporary, not advertised or persisted. The existing
+  mutually authenticated HMAC and AES-GCM GPS protocol is unchanged, including
+  one peer, fresh nonces per transport, sequence and freshness checks, 20-byte
+  fragments, serialized writes, indications and bounded connection/IO deadlines.
+- Android 6–11 needs precise location permission and enabled location for BLE
+  scanning; Android 12+ needs nearby-device scan/connect permission. The scan
+  does not derive location from nearby devices.
+- iOS foreground advertising is needed to establish a new link with Android.
+  iOS documents that background service UUIDs move to the Apple-only overflow
+  area. With `bluetooth-peripheral` and an active location session, an already
+  connected link may continue receiving writes and sending GPS while locked;
+  this requires real-device acceptance. After a link loss, open Companion again.
+  https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html
+- An authenticated idle BLE link may stay connected when GPS is temporarily
+  unavailable. No invented speed/coordinates are sent. Existing freshness
+  policy expires old readings at the receiver. Explicit stop/disconnect clears
+  connection state; no location is shared with other Android apps.
+- Scan cycles and reconnect attempts are bounded/backed off. Force quitting
+  Companion ends sharing. Map imagery still requires internet or cached tiles.
 
-## Hardware acceptance (parked or passenger-operated)
+## Physical acceptance (parked or passenger-operated)
 
-1. Update Companion on the real iPhone and the RC3 APK on the 8227L.
-2. On the central, open Ajustes > GPS pelo celular. If previously enabled,
-   disable it first. Select Bluetooth LE. If advertising is unavailable, record
-   the exact error and continue using Wi-Fi; classic audio alone does not
-   prove BLE peripheral support.
-3. Scan QR with Companion, return to the dashboard, then Connect. Authorize
-   Bluetooth and precise location. Confirm acknowledged readings increment
-   and map shows GPS celular.
-4. Turn off Wi-Fi and cellular data in Settings while leaving Bluetooth on.
-   Confirm new acknowledged readings. Lock the phone, wait, unlock and verify.
-   Start music using the native Bluetooth player and check media controls.
-5. Test reconnect with the phone briefly out of range, and a valid moving GPS
-   reading with a passenger operating the screens. Do not operate while driving.
-6. If the device does not provide BLE advertising, evaluate reversing the
-   GATT roles; no compatibility claim until real hardware validation.
-
-iOS background operation uses the existing user-started Core Location session
-and bluetooth-central mode. Force-quitting the app stops that session.
-The emulator is not evidence of the 8227L's physical radio capabilities.
+1. Update RC5 signed APK and Companion; first verify map with Wi-Fi GPS as on RC4.
+2. Disable any active GPS mode, select Bluetooth LE, grant requested permissions.
+   If scan capability fails, record the exact message; use Wi-Fi instead.
+3. Scan the new QR in Companion, close settings and return to dashboard. Tap
+   connect on the unlocked iPhone and leave Companion visible until readings
+   are acknowledged. If not discovered after 40 seconds, reopen the app and retry.
+4. Disable Wi-Fi and cellular data while leaving Bluetooth on. Check new readings
+   and GPS age, then lock the phone. Verify readings continue and classic music
+   plays/changes tracks. If connection is lost, unlock and reopen Companion.
+5. Confirm stale data is removed on GPS outage and stop sharing. Confirm
+   reconnection after returning to range with Companion visible. Test motion only
+   when a passenger operates the screens or on a safe stationary test setup.
+6. If the 8227L scanner cannot see the service, no BLE support is claimed. Wi-Fi
+   sharing remains available. The emulator cannot establish hardware acceptance.

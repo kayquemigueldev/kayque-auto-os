@@ -7,7 +7,7 @@ import Foundation
 @MainActor
 final class LocalGpsConnection {
     enum Event {
-        case authenticating, authenticated, acknowledged
+        case waitingForCentral, authenticating, authenticated, acknowledged
         case disconnected(String), invalidReceiver
     }
 
@@ -40,8 +40,12 @@ final class LocalGpsConnection {
             ble = link
             link.onData = { [weak self] data in self?.handleRead(data, closed: false) }
             link.onFailure = { [weak self] in self?.fail("Bluetooth indisponível ou central desconectada.") }
-            armDeadline(seconds: 25)
-            onEvent?(.authenticating)
+            link.onSubscribed = { [weak self] in
+                self?.armDeadline(seconds: 12)
+                self?.onEvent?(.authenticating)
+            }
+            armDeadline(seconds: 40)
+            onEvent?(.waitingForCentral)
             link.start()
             return
         }
@@ -87,7 +91,8 @@ final class LocalGpsConnection {
         deadlineID = id
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
             guard let self = self, !self.stopped, self.deadlineID == id else { return }
-            self.fail("Central sem resposta. Confira o IP, a chave e a rede local.")
+            self.fail(self.bleService == nil ? "Central sem resposta. Confira o IP, a chave e a rede local."
+                : "Central BLE sem resposta. Abra o Companion e volte ao dashboard.")
         }
     }
 
@@ -178,20 +183,22 @@ final class LocalGpsConnection {
 }
 
 
-/// A service-filtered CoreBluetooth central. All callbacks arrive on the main queue.
-/// A fresh WireProtocol session is created by LocalGpsConnection on each reconnect.
+/// The iPhone is the GATT peripheral. The central sends the authenticated
+/// protocol challenge by writing RX, and receives phone replies via TX indications.
 @MainActor
-private final class BleGpsLink: NSObject, @preconcurrency CBCentralManagerDelegate, @preconcurrency CBPeripheralDelegate {
+private final class BleGpsLink: NSObject, @preconcurrency CBPeripheralManagerDelegate {
     private let serviceId: CBUUID
     private let rxId = CBUUID(string: "8217a001-539d-4867-ae35-7711ea9b7a01")
     private let txId = CBUUID(string: "8217a002-539d-4867-ae35-7711ea9b7a01")
-    private var central: CBCentralManager?
-    private var peripheral: CBPeripheral?
-    private var rx: CBCharacteristic?
+    private var peripheral: CBPeripheralManager?
+    private var service: CBMutableService?
+    private var rx: CBMutableCharacteristic?
+    private var tx: CBMutableCharacteristic?
+    private var peer: CBCentral?
     private var outgoing: [Data] = []
-    private var writing = false
     private var closed = false
     var onData: ((Data) -> Void)?
+    var onSubscribed: (() -> Void)?
     var onFailure: (() -> Void)?
 
     init(service: UUID) {
@@ -200,24 +207,26 @@ private final class BleGpsLink: NSObject, @preconcurrency CBCentralManagerDelega
     }
 
     func start() {
-        guard central == nil, !closed else { return }
-        central = CBCentralManager(delegate: self, queue: .main)
+        guard peripheral == nil, !closed else { return }
+        peripheral = CBPeripheralManager(delegate: self, queue: .main)
     }
 
     func close() {
         guard !closed else { return }
         closed = true
-        central?.stopScan()
-        if let peripheral = peripheral {
-            peripheral.delegate = nil
-            central?.cancelPeripheralConnection(peripheral)
+        if let peripheral = peripheral, peripheral.state == .poweredOn {
+            peripheral.stopAdvertising()
+            peripheral.removeAllServices()
         }
-        central?.delegate = nil
+        peripheral?.delegate = nil
         peripheral = nil
-        central = nil
+        service = nil
         rx = nil
+        tx = nil
+        peer = nil
         outgoing.removeAll()
         onData = nil
+        onSubscribed = nil
         onFailure = nil
     }
 
@@ -228,72 +237,66 @@ private final class BleGpsLink: NSObject, @preconcurrency CBCentralManagerDelega
         callback?()
     }
 
-    func centralManagerDidUpdateState(_ central: CBCentralManager) {
+    func peripheralManagerDidUpdateState(_ peripheral: CBPeripheralManager) {
         guard !closed else { return }
-        switch central.state {
+        switch peripheral.state {
         case .poweredOn:
-            if peripheral == nil { central.scanForPeripherals(withServices: [serviceId], options: nil) }
-        case .unknown, .resetting: break
+            guard service == nil else { return }
+            let rx = CBMutableCharacteristic(type: rxId, properties: [.write], value: nil, permissions: [.writeable])
+            let tx = CBMutableCharacteristic(type: txId, properties: [.indicate], value: nil, permissions: [])
+            let service = CBMutableService(type: serviceId, primary: true)
+            service.characteristics = [rx, tx]
+            self.rx = rx
+            self.tx = tx
+            self.service = service
+            peripheral.add(service)
+        case .unknown: break
         default: fail()
         }
     }
 
-    func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
-                        advertisementData: [String: Any], rssi RSSI: NSNumber) {
-        guard !closed, self.peripheral == nil else { return }
-        self.peripheral = peripheral
-        central.stopScan()
-        peripheral.delegate = self
-        central.connect(peripheral, options: nil)
+    func peripheralManager(_ peripheral: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+        guard !closed else { return }
+        guard error == nil, service.uuid == serviceId else { fail(); return }
+        peripheral.startAdvertising([CBAdvertisementDataServiceUUIDsKey: [serviceId]])
     }
 
-    func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        guard !closed, self.peripheral === peripheral else { return }
-        peripheral.discoverServices([serviceId])
+    func peripheralManagerDidStartAdvertising(_ peripheral: CBPeripheralManager, error: Error?) {
+        if !closed, error != nil { fail() }
     }
 
-    func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        if self.peripheral === peripheral { fail() }
+    func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
+                           didSubscribeTo characteristic: CBCharacteristic) {
+        guard !closed, characteristic.uuid == txId, peer == nil else { return }
+        guard central.maximumUpdateValueLength >= 20 else { fail(); return }
+        peer = central
+        peripheral.stopAdvertising()
+        onSubscribed?()
     }
 
-    func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        if self.peripheral === peripheral { fail() }
+    func peripheralManager(_ peripheral: CBPeripheralManager, central: CBCentral,
+                           didUnsubscribeFrom characteristic: CBCharacteristic) {
+        guard !closed, characteristic.uuid == txId, peer?.identifier == central.identifier else { return }
+        // A new subscriber must use a fresh protocol session with fresh nonces.
+        fail()
     }
 
-    func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        guard !closed, self.peripheral === peripheral else { return }
-        guard error == nil, let service = peripheral.services?.first(where: { $0.uuid == serviceId })
-        else { fail(); return }
-        peripheral.discoverCharacteristics([rxId, txId], for: service)
-    }
-
-    func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        guard !closed, self.peripheral === peripheral else { return }
-        guard error == nil, service.uuid == serviceId,
-              let rx = service.characteristics?.first(where: { $0.uuid == rxId }),
-              let tx = service.characteristics?.first(where: { $0.uuid == txId }),
-              rx.properties.contains(.write), tx.properties.contains(.indicate)
-        else { fail(); return }
-        self.rx = rx
-        peripheral.setNotifyValue(true, for: tx)
-    }
-
-    func peripheral(_ peripheral: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic,
-                    error: Error?) {
-        guard !closed, self.peripheral === peripheral else { return }
-        if error != nil || characteristic.uuid != txId || !characteristic.isNotifying { fail() }
-    }
-
-    func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard !closed, self.peripheral === peripheral else { return }
-        guard error == nil, characteristic.uuid == txId, let data = characteristic.value,
-              !data.isEmpty, data.count <= 20 else { fail(); return }
+    func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+        guard !closed, let request = requests.first else { return }
+        guard requests.count == 1, request.central.identifier == peer?.identifier,
+              request.characteristic.uuid == rxId, request.offset == 0,
+              let data = request.value, !data.isEmpty, data.count <= 20 else {
+            peripheral.respond(to: request, withResult: .requestNotSupported)
+            if request.central.identifier == peer?.identifier { fail() }
+            return
+        }
+        peripheral.respond(to: request, withResult: .success)
         onData?(data)
     }
 
     func write(_ data: Data) {
-        guard !closed, rx != nil, !data.isEmpty, data.count <= 257, outgoing.count <= 16
-        else { fail(); return }
+        guard !closed, peer != nil, !data.isEmpty, data.count <= 257,
+              outgoing.count + (data.count + 19) / 20 <= 16 else { fail(); return }
         for offset in stride(from: 0, to: data.count, by: 20) {
             outgoing.append(data.subdata(in: offset..<min(offset + 20, data.count)))
         }
@@ -301,15 +304,12 @@ private final class BleGpsLink: NSObject, @preconcurrency CBCentralManagerDelega
     }
 
     private func pump() {
-        guard !closed, !writing, !outgoing.isEmpty, let peripheral = peripheral, let rx = rx else { return }
-        writing = true
-        peripheral.writeValue(outgoing.removeFirst(), for: rx, type: .withResponse)
+        guard !closed, let peripheral = peripheral, let peer = peer, let tx = tx else { return }
+        while !outgoing.isEmpty {
+            if !peripheral.updateValue(outgoing[0], for: tx, onSubscribedCentrals: [peer]) { return }
+            outgoing.removeFirst()
+        }
     }
 
-    func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard !closed, self.peripheral === peripheral else { return }
-        guard error == nil, characteristic.uuid == rxId, writing else { fail(); return }
-        writing = false
-        pump()
-    }
+    func peripheralManagerIsReady(toUpdateSubscribers peripheral: CBPeripheralManager) { pump() }
 }

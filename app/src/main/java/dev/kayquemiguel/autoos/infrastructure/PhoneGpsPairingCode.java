@@ -38,7 +38,7 @@ public final class PhoneGpsPairingCode {
     public static String blePayload(java.util.UUID service, String key) {
         if (service == null || key == null || !key.matches("[0-9a-f]{32}"))
             throw new IllegalArgumentException("Invalid BLE invitation");
-        return "KAOSBLE1|" + service.toString() + "|" + key;
+        return "KAOSBLE2|" + service.toString() + "|" + key;
     }
 
     public static BitMatrix bleMatrix(java.util.UUID service, String key, int size) throws WriterException {

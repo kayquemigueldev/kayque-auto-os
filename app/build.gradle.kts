@@ -12,8 +12,8 @@ android {
         applicationId = "dev.kayquemiguel.autoos"
         minSdk = 23
         targetSdk = 37
-        versionCode = 5
-        versionName = "2.0.0-rc4"
+        versionCode = 6
+        versionName = "2.0.0-rc5"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

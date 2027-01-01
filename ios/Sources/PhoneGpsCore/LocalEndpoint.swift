@@ -6,15 +6,15 @@ enum LocalEndpoint {
     // The BLE service is a randomly generated UUID, not an IP or remote URI.
     static func bleService(_ input: String) -> UUID? {
         let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard value.hasPrefix("ble:") else { return nil }
-        let raw = String(value.dropFirst(4))
+        guard value.hasPrefix("ble2:") else { return nil }
+        let raw = String(value.dropFirst(5))
         guard raw.utf8.count == 36, let uuid = UUID(uuidString: raw),
               uuid.uuidString.lowercased() == raw.lowercased() else { return nil }
         return uuid
     }
 
     static func transportAddress(_ input: String) -> String? {
-        if let service = bleService(input) { return "ble:" + service.uuidString.lowercased() }
+        if let service = bleService(input) { return "ble2:" + service.uuidString.lowercased() }
         return address(input)
     }
 
@@ -54,9 +54,9 @@ struct PairingPayload {
               parts[2].utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) })
         else { return nil }
         let key = String(parts[2]).lowercased()
-        if parts[0] == "KAOSBLE1", let uuid = LocalEndpoint.bleService("ble:" + String(parts[1])),
+        if parts[0] == "KAOSBLE2", let uuid = LocalEndpoint.bleService("ble2:" + String(parts[1])),
            uuid.uuidString.lowercased() == String(parts[1]).lowercased() {
-            return PairingPayload(address: "ble:" + uuid.uuidString.lowercased(), key: key)
+            return PairingPayload(address: "ble2:" + uuid.uuidString.lowercased(), key: key)
         }
         guard parts[0] == "KAOSGPS1",
               let ip = LocalEndpoint.address(String(parts[1])),

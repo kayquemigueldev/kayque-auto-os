@@ -14,6 +14,7 @@ final class BleGpsSession {
     BleGpsSession(byte[] secret) { this.secret = secret.clone(); }
     String hello() { return PhoneGpsProtocol.VERSION + " " + PhoneGpsProtocol.hex(server); }
     boolean authenticated() { return key != null; }
+    boolean hasPartialLine() { return buffer.length() > 0; }
     PhoneGpsReceiver.Received latest() { return latest; }
 
     // Exactly one line per logical message; split into bounded ATT writes.
