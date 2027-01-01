@@ -53,6 +53,20 @@
             android:contentDescription="Personalizar cockpit"/>
 
         <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/cockpitBlackoutButton"
+            android:layout_width="88dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
+            android:background="?attr/selectableItemBackground"
+            android:backgroundTint="@null"
+            android:text="Blackout"
+            android:textAllCaps="false"
+            android:singleLine="true"
+            android:textColor="#AE75F0"
+            android:textSize="14sp"
+            android:contentDescription="Abrir modo Blackout"/>
+
+        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/cockpitExitButton"
             android:layout_width="112dp"
             android:layout_height="match_parent"

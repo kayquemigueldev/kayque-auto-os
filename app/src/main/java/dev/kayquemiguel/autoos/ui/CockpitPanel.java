@@ -47,8 +47,8 @@ public final class CockpitPanel {
     private long lastTripRender;
     private static final Locale PT = Locale.forLanguageTag("pt-BR");
 
-    public CockpitPanel(Activity screen, Runnable onExit, TripComputer trip, MediaPanel media,
-                        DashboardPreferences preferences) {
+    public CockpitPanel(Activity screen, Runnable onExit, Runnable onBlackout,
+                        TripComputer trip, MediaPanel media, DashboardPreferences preferences) {
         this.screen = screen;
         this.preferences = preferences;
         this.trip = trip;
@@ -58,6 +58,7 @@ public final class CockpitPanel {
         gauge = root.findViewById(R.id.cockpitGauge);
         gpsStatus = root.findViewById(R.id.cockpitGpsStatus);
         root.findViewById(R.id.cockpitExitButton).setOnClickListener(v -> onExit.run());
+        root.findViewById(R.id.cockpitBlackoutButton).setOnClickListener(v -> onBlackout.run());
 
         left = root.findViewById(R.id.cockpitLeft);
         right = root.findViewById(R.id.cockpitRight);
@@ -85,7 +86,6 @@ public final class CockpitPanel {
         previous.setOnClickListener(v -> media.previousTrack());
         play.setOnClickListener(v -> media.togglePlayback());
         next.setOnClickListener(v -> media.nextTrack());
-        media.setReadingListener(this::renderMedia);
 
         float density = screen.getResources().getDisplayMetrics().density;
         root.findViewById(R.id.cockpitBody).addOnLayoutChangeListener(
@@ -223,7 +223,7 @@ public final class CockpitPanel {
         weatherIcon.setImageResource(iconResource);
     }
 
-    private void renderMedia(CharSequence source, CharSequence title, CharSequence artist,
+    public void renderMedia(CharSequence source, CharSequence title, CharSequence artist,
                              CharSequence description, boolean canPrevious, boolean canPlay,
                              boolean canNext, boolean playing) {
         updateText(mediaSource, source);

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/blackoutRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="@dimen/dashboard_padding"
+    android:background="#000000"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/blackoutHeading"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Blackout"
+            android:textSize="16sp"
+            android:textColor="#94949D"/>
+
+        <TextClock
+            android:id="@+id/blackoutClock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:format12Hour="HH:mm"
+            android:format24Hour="HH:mm"
+            android:textColor="#C4C4CC"
+            android:textSize="22sp"/>
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/blackoutExitButton"
+            android:layout_width="100dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="12dp"
+            android:background="?attr/selectableItemBackground"
+            android:backgroundTint="@null"
+            android:text="Cockpit"
+            android:textAllCaps="false"
+            android:textSize="14sp"
+            android:textColor="#A3BE77"
+            android:contentDescription="Voltar ao cockpit"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/blackoutBody"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/blackoutSpeed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="1"
+            android:includeFontPadding="false"
+            android:text="—"
+            android:textSize="104sp"
+            android:textColor="#D8D8DD"/>
+
+        <TextView
+            android:id="@+id/blackoutUnits"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:includeFontPadding="false"
+            android:text="km/h"
+            android:textSize="20sp"
+            android:textColor="#92929B"
+            android:importantForAccessibility="no"/>
+
+        <TextView
+            android:id="@+id/blackoutGpsStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:text="Velocidade indisponível"
+            android:textColor="#A9A0B5"
+            android:textSize="13sp"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginBottom="12dp"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/blackoutPrevious"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="16dp"
+            android:src="@drawable/ic_auto_previous"
+            android:tint="#B6B6BF"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Faixa anterior"
+            android:enabled="false"/>
+
+        <ImageButton
+            android:id="@+id/blackoutPlay"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:src="@drawable/ic_auto_play"
+            android:tint="#C4C4CC"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Reproduzir"
+            android:enabled="false"/>
+
+        <ImageButton
+            android:id="@+id/blackoutNext"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginStart="16dp"
+            android:src="@drawable/ic_auto_next"
+            android:tint="#B6B6BF"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Próxima faixa"
+            android:enabled="false"/>
+    </LinearLayout>
+</LinearLayout>
