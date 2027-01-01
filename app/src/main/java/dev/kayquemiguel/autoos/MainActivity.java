@@ -13,6 +13,7 @@ import androidx.core.view.WindowInsetsCompat;
 import dev.kayquemiguel.autoos.infrastructure.DashboardPreferences;
 import dev.kayquemiguel.autoos.ui.DashboardWindow;
 import dev.kayquemiguel.autoos.ui.CockpitPanel;
+import dev.kayquemiguel.autoos.ui.BlackoutPanel;
 import dev.kayquemiguel.autoos.ui.MediaPanel;
 import dev.kayquemiguel.autoos.ui.SettingsActivity;
 import dev.kayquemiguel.autoos.ui.NavigationPanel;
@@ -66,6 +67,8 @@ public class MainActivity extends AppCompatActivity {
     private OnBackPressedCallback mapBack;
     private OnBackPressedCallback cockpitBack;
     private CockpitPanel cockpit;
+    private BlackoutPanel blackout;
+    private boolean blackoutActive;
     private String speedStatus = "Velocidade indisponível";
     private TextView moduleTitle;
     private TextView moduleDescription;
@@ -96,11 +99,25 @@ public class MainActivity extends AppCompatActivity {
             @Override public void handleOnBackPressed() { showModule("Dashboard", speedStatus); }
         };
         getOnBackPressedDispatcher().addCallback(this, mapBack);
-        cockpit = new CockpitPanel(this, this::closeCockpit, trip, media, preferences);
+        cockpit = new CockpitPanel(this, this::closeCockpit, this::openBlackout,
+                trip, media, preferences);
+        blackout = new BlackoutPanel(this, this::closeBlackout, media);
         weather.setReadingListener(cockpit::renderWeather);
-        speedometer.setReadingListener(cockpit::render);
+        speedometer.setReadingListener((speed, status, current) -> {
+            cockpit.render(speed, status, current);
+            blackout.renderSpeed(speed, status, current);
+        });
+        media.setReadingListener((source, title, artist, description, canPrevious,
+                                  canPlay, canNext, playing) -> {
+            cockpit.renderMedia(source, title, artist, description, canPrevious,
+                    canPlay, canNext, playing);
+            blackout.renderMedia(description, canPrevious, canPlay, canNext, playing);
+        });
         cockpitBack = new OnBackPressedCallback(false) {
-            @Override public void handleOnBackPressed() { closeCockpit(); }
+            @Override public void handleOnBackPressed() {
+                if (blackoutActive) closeBlackout();
+                else closeCockpit();
+            }
         };
         getOnBackPressedDispatcher().addCallback(this, cockpitBack);
         findViewById(R.id.cockpitButton).setOnClickListener(v -> openCockpit());
@@ -203,7 +220,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void applyAppearance() {
-        DashboardWindow.apply(this, preferences);
+        DashboardWindow.apply(this, preferences, blackoutActive);
         findViewById(R.id.carHero).setVisibility(preferences.isCarVisible()
                 ? android.view.View.VISIBLE : android.view.View.GONE);
     }
@@ -232,6 +249,22 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.dashboardRoot).setVisibility(android.view.View.GONE);
         cockpit.show();
         cockpitBack.setEnabled(true);
+    }
+
+    private void openBlackout() {
+        if (blackoutActive) return;
+        blackoutActive = true;
+        cockpit.hide();
+        blackout.show();
+        applyAppearance();
+    }
+
+    private void closeBlackout() {
+        if (!blackoutActive) return;
+        blackoutActive = false;
+        blackout.hide();
+        cockpit.show();
+        applyAppearance();
     }
 
     private void closeCockpit() {
