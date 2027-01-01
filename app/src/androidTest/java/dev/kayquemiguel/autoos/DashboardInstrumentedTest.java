@@ -33,20 +33,14 @@ public class DashboardInstrumentedTest {
 
     @Test
     public void navigationModuleOpens() {
-        NavigationPreferences preferences = new NavigationPreferences(
-                InstrumentationRegistry.getInstrumentation().getTargetContext());
-        String original = preferences.getPreferredPackage();
-        preferences.clear();
-
-        try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             onView(withId(R.id.navigationButton)).perform(click());
-            onView(withText("Escolher navegador")).check(matches(isDisplayed()));
+            onView(withId(R.id.liveMapPanel)).check(matches(isDisplayed()));
+            onView(withId(R.id.mediaArtwork)).check(matches(isDisplayed()));
+            onView(withId(R.id.liveMapAttribution)).check(matches(isDisplayed()));
             pressBack();
-            onView(withId(R.id.moduleTitle)).check(matches(withText("Navegação")));
-        } finally {
-            if (original == null) preferences.clear();
-            else preferences.save(original);
+            onView(withId(R.id.dashboardCarColumn)).check(matches(isDisplayed()));
+            onView(withId(R.id.moduleTitle)).check(matches(withText("Dashboard")));
         }
     }
 

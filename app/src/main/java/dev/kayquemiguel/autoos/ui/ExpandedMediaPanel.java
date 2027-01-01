@@ -49,7 +49,8 @@ public final class ExpandedMediaPanel {
         // Capture only the Golf, not a frozen speed, weather or track title.
         Bitmap backdrop = null;
         try {
-            backdrop = captureBackdrop(region, screen.findViewById(R.id.carHero));
+            View car = screen.findViewById(R.id.carHero);
+            if (car != null && car.isShown()) backdrop = captureBackdrop(region, car);
         } catch (RuntimeException unsupportedSnapshot) {
             // Solid dark background is the safe fallback on older GPU implementations.
         }

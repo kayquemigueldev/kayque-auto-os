@@ -16,6 +16,8 @@ import android.widget.TextView;
 import dev.kayquemiguel.autoos.R;
 import dev.kayquemiguel.autoos.infrastructure.GpsSpeedDisplayState;
 import dev.kayquemiguel.autoos.infrastructure.GpsSpeedPolicy;
+import dev.kayquemiguel.autoos.infrastructure.GpsFixPolicy;
+import dev.kayquemiguel.autoos.infrastructure.LiveMapPosition;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsBridge;
 import dev.kayquemiguel.autoos.infrastructure.PhoneGpsReceiver;
 import dev.kayquemiguel.autoos.infrastructure.TripComputer;
@@ -47,6 +49,7 @@ public final class SpeedometerPanel implements LocationListener {
     private Object phoneConnection;
     private long phoneSequence;
     private boolean usingPhone;
+    private LiveMapPosition nativePosition;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -173,9 +176,27 @@ public final class SpeedometerPanel implements LocationListener {
         readings.accept(kmh, timestamp, now);
         boolean simulated = fix.isFromMockProvider() || "ranchu".equals(Build.HARDWARE)
                 || "goldfish".equals(Build.HARDWARE);
+        nativePosition = GpsFixPolicy.isUsable(fix, requestedAtNanos, now)
+                ? LiveMapPosition.create(fix.getLatitude(), fix.getLongitude(), fix.getAccuracy(), timestamp, now, false, simulated)
+                : null;
         trip.accept(TripComputer.Source.CENTRAL, simulated,
                 kmh == null ? Double.NaN : fix.getSpeed(), timestamp, now);
         displayReading(now);
+    }
+
+    /** Read the selected, fresh source; never substitute another source or require speed. */
+    public LiveMapPosition currentMapPosition() {
+        if (!active) return null;
+        long now = SystemClock.elapsedRealtimeNanos();
+        if (phone.isEnabled()) {
+            PhoneGpsReceiver.Received reading = phone.latest();
+            now = SystemClock.elapsedRealtimeNanos();
+            if (reading == null || reading.ageMillis(now) >= dev.kayquemiguel.autoos.infrastructure.PhoneGpsFix.MAX_AGE_MS) return null;
+            return LiveMapPosition.create(reading.fix.latitude, reading.fix.longitude,
+                    reading.fix.accuracyMeters, reading.observationNanos(), now, true, reading.fix.simulated);
+        }
+        return allowed() && listening && nativePosition != null && nativePosition.isFresh(now)
+                ? nativePosition : null;
     }
 
     private void displayPhoneReading() {
@@ -259,6 +280,7 @@ public final class SpeedometerPanel implements LocationListener {
         listening = false;
         lastProcessedNanos = -1L;
         readings.reset();
+        nativePosition = null;
     }
 
     public void stop() {

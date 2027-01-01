@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -14,6 +15,7 @@ import dev.kayquemiguel.autoos.ui.DashboardWindow;
 import dev.kayquemiguel.autoos.ui.MediaPanel;
 import dev.kayquemiguel.autoos.ui.SettingsActivity;
 import dev.kayquemiguel.autoos.ui.NavigationPanel;
+import dev.kayquemiguel.autoos.ui.LiveMapPanel;
 import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
 import dev.kayquemiguel.autoos.ui.TripComputerPanel;
 import dev.kayquemiguel.autoos.infrastructure.TripComputer;
@@ -59,6 +61,8 @@ public class MainActivity extends AppCompatActivity {
     private TripComputerPanel tripPanel;
     private MediaPanel media;
     private NavigationPanel navigation;
+    private LiveMapPanel liveMap;
+    private OnBackPressedCallback mapBack;
     private String speedStatus = "Velocidade indisponível";
     private TextView moduleTitle;
     private TextView moduleDescription;
@@ -84,6 +88,11 @@ public class MainActivity extends AppCompatActivity {
             }
         }, trip);
         tripPanel = new TripComputerPanel(this, trip);
+        liveMap = new LiveMapPanel(this, speedometer);
+        mapBack = new OnBackPressedCallback(false) {
+            @Override public void handleOnBackPressed() { showModule("Dashboard", speedStatus); }
+        };
+        getOnBackPressedDispatcher().addCallback(this, mapBack);
         findViewById(R.id.tripComputerButton).setOnClickListener(v -> {
             showModule("Dashboard", speedStatus);
             tripPanel.show();
@@ -127,10 +136,12 @@ public class MainActivity extends AppCompatActivity {
         selectDock(R.id.homeButton);
 
         findViewById(R.id.navigationButton)
-                .setOnClickListener(v -> {
-                    showModule("Navegação", "Aplicativo de navegação");
-                    navigation.openDefaultOrChoose();
-                });
+                .setOnClickListener(v -> showModule("Navegação", "Mapa integrado"));
+        // Keep the optional external navigator accessible without making it the primary map.
+        findViewById(R.id.navigationButton).setOnLongClickListener(v -> {
+            navigation.openDefaultOrChoose();
+            return true;
+        });
 
         findViewById(R.id.mediaButton)
                 .setOnClickListener(v -> {
@@ -151,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
         applyAppearance();
         weather.start();
         speedometer.start();
+        liveMap.resume();
         media.start();
 
         dateHandler.removeCallbacks(dateUpdater);
@@ -162,6 +174,7 @@ public class MainActivity extends AppCompatActivity {
         dateHandler.removeCallbacks(dateUpdater);
         media.stop();
         tripPanel.close();
+        liveMap.pause();
         speedometer.stop();
         weather.stop();
         super.onPause();
@@ -203,6 +216,9 @@ public class MainActivity extends AppCompatActivity {
 
     private void showModule(String title, String description) {
         media.closeExpanded();
+        boolean mapVisible = "Navegação".equals(title);
+        liveMap.setVisible(mapVisible);
+        mapBack.setEnabled(mapVisible);
         moduleTitle.setText(title);
         moduleDescription.setText(description);
 
