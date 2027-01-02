@@ -24,7 +24,7 @@ public class PremiumDashboardTest {
         boolean original = preferences.isCarVisible();
         preferences.setCarVisible(true);
         try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+                     DashboardTestLaunch.open()) {
 
             onView(withId(R.id.carHero))
                     .check(matches(isDisplayed()));
@@ -51,7 +51,7 @@ public class PremiumDashboardTest {
     @Test
     public void returnsToDashboardFromAnotherModule() {
         try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+                     DashboardTestLaunch.open()) {
 
             onView(withId(R.id.mediaButton)).perform(click());
             androidx.test.espresso.Espresso.pressBack();
@@ -69,7 +69,7 @@ public class PremiumDashboardTest {
     @Test
     public void launcherSettingsRemainAccessible() {
         try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+                     DashboardTestLaunch.open()) {
 
             onView(withId(R.id.systemButton)).perform(click());
             onView(withId(R.id.homeSettingsButton))

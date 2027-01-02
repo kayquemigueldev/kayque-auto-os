@@ -21,7 +21,7 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class ExpandedMediaInstrumentedTest {
     @Test public void tappingDashboardCoverOpensAndClosesPlayer() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.mediaArtwork)).perform(click());
             onView(withId(R.id.expandedMediaTitle)).check(matches(isDisplayed()));
             onView(withId(R.id.temperatureText)).check(matches(not(isDisplayed())));
@@ -51,7 +51,7 @@ public class ExpandedMediaInstrumentedTest {
 
     @Test public void controlsUpdateAndDispatchOnlyExplicitTaps() {
         AtomicInteger previous = new AtomicInteger(), play = new AtomicInteger(), next = new AtomicInteger();
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             ExpandedMediaPanel[] panel = new ExpandedMediaPanel[1];
             scenario.onActivity(activity -> {
                 panel[0] = new ExpandedMediaPanel(activity, previous::incrementAndGet,

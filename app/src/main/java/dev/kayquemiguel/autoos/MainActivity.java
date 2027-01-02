@@ -1,5 +1,6 @@
 package dev.kayquemiguel.autoos;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.widget.TextView;
 
@@ -14,6 +15,8 @@ import dev.kayquemiguel.autoos.infrastructure.DashboardPreferences;
 import dev.kayquemiguel.autoos.ui.DashboardWindow;
 import dev.kayquemiguel.autoos.ui.CockpitPanel;
 import dev.kayquemiguel.autoos.ui.BlackoutPanel;
+import dev.kayquemiguel.autoos.ui.BootIntroPanel;
+import dev.kayquemiguel.autoos.ui.BootIntroPolicy;
 import dev.kayquemiguel.autoos.ui.MediaPanel;
 import dev.kayquemiguel.autoos.ui.SettingsActivity;
 import dev.kayquemiguel.autoos.ui.NavigationPanel;
@@ -24,6 +27,9 @@ import dev.kayquemiguel.autoos.infrastructure.TripComputer;
 import dev.kayquemiguel.autoos.ui.WeatherPanel;
 
 public class MainActivity extends AppCompatActivity {
+
+    private static final BootIntroPolicy.StartupGate INTRO_GATE = new BootIntroPolicy.StartupGate();
+    private BootIntroPanel bootIntro;
 
     private final android.os.Handler dateHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
@@ -182,6 +188,15 @@ public class MainActivity extends AppCompatActivity {
                     showModule("Dashboard", speedStatus);
                     startActivity(new android.content.Intent(this, SettingsActivity.class));
                 });
+
+        // The intro is a view in this Activity, not a new Activity or a delay in startup.
+        bootIntro = new BootIntroPanel(this);
+        Intent entry = getIntent();
+        boolean launcherEntry = entry != null && Intent.ACTION_MAIN.equals(entry.getAction())
+                && (entry.hasCategory(Intent.CATEGORY_LAUNCHER) || entry.hasCategory(Intent.CATEGORY_HOME));
+        if (INTRO_GATE.claim(savedInstanceState != null, launcherEntry, preferences.isBootIntroEnabled())) {
+            bootIntro.show(false);
+        }
     }
 
     @Override
@@ -199,6 +214,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onPause() {
+        if (bootIntro != null) bootIntro.dismiss();
         dateHandler.removeCallbacks(dateUpdater);
         media.stop();
         cockpit.closeConfiguration();
@@ -227,6 +243,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        if (bootIntro != null) bootIntro.dismiss();
         media.close();
         speedometer.stop();
         weather.close();

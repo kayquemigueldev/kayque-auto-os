@@ -109,7 +109,7 @@ public class BrightnessCompatibilityInstrumentedTest {
         try {
             prefs.setBrightness(20);
             prefs.setVisualBrightnessEnabled(true);
-            try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
                 scenario.onActivity(activity -> assertLayer(activity.findViewById(android.R.id.content), 153));
                 onView(withId(R.id.homeButton)).perform(click());
                 scenario.onActivity(activity -> {

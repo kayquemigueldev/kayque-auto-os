@@ -54,6 +54,14 @@ public final class DashboardPreferences {
         preferences.edit().putBoolean("car_visible", visible).apply();
     }
 
+    public boolean isBootIntroEnabled() {
+        return preferences.getBoolean("boot_intro_enabled", true);
+    }
+
+    public void setBootIntroEnabled(boolean enabled) {
+        preferences.edit().putBoolean("boot_intro_enabled", enabled).apply();
+    }
+
     public boolean isCockpitWeatherVisible() {
         return preferences.getBoolean("cockpit_weather", true);
     }

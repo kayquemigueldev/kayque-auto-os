@@ -28,7 +28,7 @@ import static org.junit.Assert.assertTrue;
 @RunWith(AndroidJUnit4.class)
 public class CockpitInstrumentedTest {
     @Test public void opensAndReturnsWithoutReplacingActivity() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             final MainActivity[] original = new MainActivity[1];
             scenario.onActivity(activity -> original[0] = activity);
             onView(withId(R.id.cockpitButton)).perform(click());
@@ -48,7 +48,7 @@ public class CockpitInstrumentedTest {
     }
 
     @Test public void sideModulesReuseDashboardReadingsAndControls() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.cockpitButton)).perform(click());
             scenario.onActivity(activity -> {
                 assertSameText(activity, R.id.temperatureText, R.id.cockpitTemperature);
@@ -80,7 +80,7 @@ public class CockpitInstrumentedTest {
         boolean previousMedia = preferences.isCockpitMediaVisible();
         boolean previousGolf = preferences.isCockpitGolfVisible();
         preferences.setCockpitModules(true, true, true, true);
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             MainActivity[] original = new MainActivity[1];
             scenario.onActivity(a -> original[0] = a);
             onView(withId(R.id.cockpitButton)).perform(click());
@@ -147,7 +147,7 @@ public class CockpitInstrumentedTest {
         boolean media = preferences.isCockpitMediaVisible();
         boolean golf = preferences.isCockpitGolfVisible();
         preferences.setCockpitModules(true, true, true, true);
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.cockpitButton)).perform(click());
             onView(withId(R.id.cockpitGolf)).check(matches(isDisplayed()));
             onView(withId(R.id.cockpitMediaModule)).check(matches(isDisplayed()));
@@ -192,7 +192,7 @@ public class CockpitInstrumentedTest {
     }
 
     @Test public void unavailableIsNotZeroAndStaleIsLabelled() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             scenario.onActivity(activity -> {
                 CockpitGaugeView gauge = new CockpitGaugeView(activity, null);
                 gauge.setReading(0, true);

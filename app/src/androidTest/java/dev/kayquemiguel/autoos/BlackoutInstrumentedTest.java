@@ -39,7 +39,7 @@ public class BlackoutInstrumentedTest {
         preferences.setVisualBrightnessEnabled(false);
         preferences.setFullscreen(false);
         preferences.setCockpitModules(true, true, true, true);
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             MainActivity[] original = new MainActivity[1];
             scenario.onActivity(a -> original[0] = a);
             onView(withId(R.id.cockpitButton)).perform(click());
@@ -94,7 +94,7 @@ public class BlackoutInstrumentedTest {
         boolean oldVisual = preferences.isVisualBrightnessEnabled();
         preferences.setBrightness(70);
         preferences.setVisualBrightnessEnabled(true);
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.cockpitButton)).perform(click());
             onView(withId(R.id.cockpitBlackoutButton)).perform(click());
             scenario.onActivity(a -> {

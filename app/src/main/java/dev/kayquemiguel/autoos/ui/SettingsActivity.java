@@ -26,7 +26,8 @@ import dev.kayquemiguel.autoos.infrastructure.DashboardPreferences;
 public final class SettingsActivity extends AppCompatActivity {
     private DashboardPreferences preferences;
     private AudioManager audio;
-    private Switch systemBrightness, visualBrightness, fullscreen, carVisible;
+    private Switch systemBrightness, visualBrightness, fullscreen, carVisible, bootIntroEnabled;
+    private BootIntroPanel bootIntro;
     private SeekBar brightness, volume;
     private TextView brightnessValue, brightnessModeHint, volumeValue;
     private boolean rendering;
@@ -71,6 +72,9 @@ public final class SettingsActivity extends AppCompatActivity {
         brightnessModeHint = findViewById(R.id.brightnessModeHint);
         fullscreen = findViewById(R.id.fullscreenSwitch);
         carVisible = findViewById(R.id.carVisibleSwitch);
+        bootIntroEnabled = findViewById(R.id.bootIntroEnabledSwitch);
+        bootIntro = new BootIntroPanel(this);
+        findViewById(R.id.bootIntroPreviewButton).setOnClickListener(v -> bootIntro.show(true));
         brightness = findViewById(R.id.brightnessSlider);
         brightnessValue = findViewById(R.id.brightnessValue);
         volume = findViewById(R.id.volumeSlider);
@@ -95,6 +99,9 @@ public final class SettingsActivity extends AppCompatActivity {
         });
         carVisible.setOnCheckedChangeListener((button, checked) -> {
             if (!rendering) preferences.setCarVisible(checked);
+        });
+        bootIntroEnabled.setOnCheckedChangeListener((button, checked) -> {
+            if (!rendering) preferences.setBootIntroEnabled(checked);
         });
         brightness.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
@@ -127,6 +134,16 @@ public final class SettingsActivity extends AppCompatActivity {
         super.onResume();
         renderAppearance();
         renderVolume();
+    }
+
+    @Override protected void onPause() {
+        if (bootIntro != null) bootIntro.dismiss();
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        if (bootIntro != null) bootIntro.dismiss();
+        super.onDestroy();
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
@@ -163,6 +180,7 @@ public final class SettingsActivity extends AppCompatActivity {
         brightnessValue.setText(followSystem ? "Sistema" : value + "%");
         fullscreen.setChecked(preferences.isFullscreen());
         carVisible.setChecked(preferences.isCarVisible());
+        bootIntroEnabled.setChecked(preferences.isBootIntroEnabled());
         rendering = false;
         DashboardWindow.apply(this, preferences);
     }
