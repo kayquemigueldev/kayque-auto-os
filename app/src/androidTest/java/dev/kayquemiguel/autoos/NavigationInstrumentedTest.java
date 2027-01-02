@@ -132,7 +132,7 @@ public class NavigationInstrumentedTest {
     }
 
     @Test public void navigationPreferenceAccessibleOnlyInSettings() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.systemButton)).perform(click());
             onView(withId(R.id.navigationSettingsButton))
                     .perform(scrollTo(), click());

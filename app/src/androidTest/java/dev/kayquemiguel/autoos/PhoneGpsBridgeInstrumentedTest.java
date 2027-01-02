@@ -80,7 +80,7 @@ public class PhoneGpsBridgeInstrumentedTest {
         PhoneGpsBridge bridge = PhoneGpsBridge.get();
         bridge.disable();
         bridge.enable();
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.speedText)).check(matches(withText("— km/h")));
             onView(withId(R.id.moduleDescription)).check(matches(withText(
                     org.hamcrest.Matchers.anyOf(containsString("celular"), containsString("rede local")))));

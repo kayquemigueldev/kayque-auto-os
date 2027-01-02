@@ -42,6 +42,8 @@
                         android:layout_marginBottom="6dp"/>
                     <Switch android:id="@+id/fullscreenSwitch" style="@style/AutoSettingsSwitch" android:text="Tela cheia"/>
                     <Switch android:id="@+id/carVisibleSwitch" style="@style/AutoSettingsSwitch" android:text="Mostrar Golf no dashboard"/>
+                    <Switch android:id="@+id/bootIntroEnabledSwitch" style="@style/AutoSettingsSwitch" android:text="Animação de abertura"/>
+                    <androidx.appcompat.widget.AppCompatButton android:id="@+id/bootIntroPreviewButton" style="@style/AutoSettingsAction" android:text="Prévia da abertura"/>
                 </LinearLayout>
                 <LinearLayout style="@style/AutoSettingsCard">
                     <TextView style="@style/AutoSettingsSectionTitle" android:text="Áudio"/>

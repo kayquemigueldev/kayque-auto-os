@@ -105,7 +105,7 @@ public class RadioInstrumentedTest {
     }
 
     @Test public void radioSettingsAllowClearingDefault() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.systemButton)).perform(click());
             onView(withId(R.id.radioSettingsButton)).perform(scrollTo(), click());
             onView(withText("Escolher rádio")).check(matches(isDisplayed()));

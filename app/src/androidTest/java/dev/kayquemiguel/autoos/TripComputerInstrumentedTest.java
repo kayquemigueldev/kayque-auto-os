@@ -16,7 +16,7 @@ public class TripComputerInstrumentedTest {
         PhoneGpsBridge bridge = PhoneGpsBridge.get();
         bridge.disable();
         bridge.enable(); // No real or mock native readings can race the reset assertions.
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.tripComputerButton)).perform(click());
             onView(withText("Computador de bordo")).check(matches(isDisplayed()));
             onView(withId(R.id.tripStatus)).check(matches(isDisplayed()));

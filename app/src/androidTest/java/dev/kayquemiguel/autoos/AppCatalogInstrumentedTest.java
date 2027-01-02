@@ -85,7 +85,7 @@ public class AppCatalogInstrumentedTest {
     public void dashboardOpensPopulatedAppGrid() {
 
         try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+                     DashboardTestLaunch.open()) {
 
             onView(withId(R.id.appsButton)).perform(click());
 

@@ -190,7 +190,7 @@ public class BluetoothIntegrationInstrumentedTest {
     }
 
     @Test public void mediaMenuProvidesNativePlayerAndSourceOptions() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.mediaButton)).perform(click());
             onView(withText("Abrir player Bluetooth")).check(matches(isDisplayed()));
             onView(withText("Escolher player Bluetooth")).check(matches(isDisplayed()));
@@ -207,7 +207,7 @@ public class BluetoothIntegrationInstrumentedTest {
         SharedPreferences storage = context().getSharedPreferences("media_source_preferences", Context.MODE_PRIVATE);
         String original = storage.getString("player_component", null);
         storage.edit().remove("player_component").commit();
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.systemButton)).perform(click());
             onView(withId(R.id.bluetoothPlayerSettingsButton)).perform(scrollTo(), click());
             onView(withText("Escolher player Bluetooth")).check(matches(isDisplayed()));

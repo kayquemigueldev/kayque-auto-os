@@ -29,7 +29,7 @@ public class LiveMapInstrumentedTest {
     }
 
     @Test public void mapUsesWeatherAndCarAreaAndKeepsMediaDockAccessible() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.navigationButton)).perform(click());
             onView(withId(R.id.navigationButton)).check(matches(isSelected()));
             onView(withId(R.id.liveMapPanel)).check(matches(isDisplayed()));

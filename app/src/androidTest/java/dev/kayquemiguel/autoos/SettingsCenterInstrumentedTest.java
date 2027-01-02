@@ -94,7 +94,7 @@ public class SettingsCenterInstrumentedTest {
         boolean original = prefs.isCarVisible();
         try {
             prefs.setCarVisible(true);
-            try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+            try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
                 onView(withId(R.id.carHero)).check(matches(isDisplayed()));
                 onView(withId(R.id.systemButton)).perform(click());
                 onView(withId(R.id.carVisibleSwitch)).perform(scrollTo(), click());

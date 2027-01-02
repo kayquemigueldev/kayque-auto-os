@@ -25,7 +25,7 @@ public class DashboardInstrumentedTest {
     @Test
     public void dashboardStartsCorrectly() {
         try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+                     DashboardTestLaunch.open()) {
             onView(withId(R.id.moduleTitle))
                     .check(matches(withText("Dashboard")));
         }
@@ -33,7 +33,7 @@ public class DashboardInstrumentedTest {
 
     @Test
     public void navigationModuleOpens() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.navigationButton)).perform(click());
             onView(withId(R.id.liveMapPanel)).check(matches(isDisplayed()));
             onView(withId(R.id.mediaArtwork)).check(matches(isDisplayed()));
@@ -46,7 +46,7 @@ public class DashboardInstrumentedTest {
 
     @Test
     public void mediaModuleOpens() {
-        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
+        try (ActivityScenario<MainActivity> scenario = DashboardTestLaunch.open()) {
             onView(withId(R.id.mediaButton)).perform(click());
             onView(withText("Mídia e Bluetooth")).check(matches(isDisplayed()));
             pressBack();
@@ -62,7 +62,7 @@ public class DashboardInstrumentedTest {
         preferences.clear();
 
         try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+                     DashboardTestLaunch.open()) {
             onView(withId(R.id.systemButton)).perform(click());
             onView(withId(R.id.radioOpenButton)).perform(scrollTo(), click());
             onView(withText("Escolher rádio")).check(matches(isDisplayed()));
@@ -78,7 +78,7 @@ public class DashboardInstrumentedTest {
     @Test
     public void systemModuleOpens() {
         try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+                     DashboardTestLaunch.open()) {
             onView(withId(R.id.systemButton)).perform(click());
             onView(withId(R.id.settingsTitle)).check(matches(withText("Ajustes")));
             onView(withId(R.id.settingsBackButton)).perform(click());
@@ -88,7 +88,7 @@ public class DashboardInstrumentedTest {
 
     private void verifyModule(int buttonId, String title) {
         try (ActivityScenario<MainActivity> scenario =
-                     ActivityScenario.launch(MainActivity.class)) {
+                     DashboardTestLaunch.open()) {
 
             onView(withId(buttonId)).perform(click());
 
