@@ -26,7 +26,8 @@ import dev.kayquemiguel.autoos.infrastructure.DashboardPreferences;
 public final class SettingsActivity extends AppCompatActivity {
     private DashboardPreferences preferences;
     private AudioManager audio;
-    private Switch systemBrightness, visualBrightness, fullscreen, carVisible, bootIntroEnabled;
+    public static final int RESULT_PREVIEW_WELCOME = RESULT_FIRST_USER;
+    private Switch systemBrightness, visualBrightness, fullscreen, carVisible, bootIntroEnabled, welcomeEnabled;
     private BootIntroPanel bootIntro;
     private SeekBar brightness, volume;
     private TextView brightnessValue, brightnessModeHint, volumeValue;
@@ -73,6 +74,11 @@ public final class SettingsActivity extends AppCompatActivity {
         fullscreen = findViewById(R.id.fullscreenSwitch);
         carVisible = findViewById(R.id.carVisibleSwitch);
         bootIntroEnabled = findViewById(R.id.bootIntroEnabledSwitch);
+        welcomeEnabled = findViewById(R.id.welcomeEnabledSwitch);
+        findViewById(R.id.welcomePreviewButton).setOnClickListener(v -> {
+            setResult(RESULT_PREVIEW_WELCOME);
+            finish();
+        });
         bootIntro = new BootIntroPanel(this);
         findViewById(R.id.bootIntroPreviewButton).setOnClickListener(v -> bootIntro.show(true));
         brightness = findViewById(R.id.brightnessSlider);
@@ -102,6 +108,9 @@ public final class SettingsActivity extends AppCompatActivity {
         });
         bootIntroEnabled.setOnCheckedChangeListener((button, checked) -> {
             if (!rendering) preferences.setBootIntroEnabled(checked);
+        });
+        welcomeEnabled.setOnCheckedChangeListener((button, checked) -> {
+            if (!rendering) preferences.setWelcomeEnabled(checked);
         });
         brightness.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
@@ -181,6 +190,7 @@ public final class SettingsActivity extends AppCompatActivity {
         fullscreen.setChecked(preferences.isFullscreen());
         carVisible.setChecked(preferences.isCarVisible());
         bootIntroEnabled.setChecked(preferences.isBootIntroEnabled());
+        welcomeEnabled.setChecked(preferences.isWelcomeEnabled());
         rendering = false;
         DashboardWindow.apply(this, preferences);
     }

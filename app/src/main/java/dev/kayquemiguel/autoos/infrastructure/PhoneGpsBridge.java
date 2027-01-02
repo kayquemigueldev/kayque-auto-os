@@ -13,7 +13,24 @@ public final class PhoneGpsBridge {
     private BleGpsReceiver ble;
     private UUID bleId;
 
+    public enum ConnectionState { DISABLED, WAITING, CONNECTED }
+
     private PhoneGpsBridge() {}
+
+    /** Read-only status of the authenticated Companion link, not Bluetooth audio pairing. */
+    public synchronized ConnectionState connectionState() {
+        if (secret == null) return ConnectionState.DISABLED;
+        if (bleId != null) {
+            // BLE exposes a received reading rather than the transport's authentication state.
+            // Require a fresh authenticated GPS frame to report a verified link.
+            PhoneGpsReceiver.Received reading = ble == null ? null : ble.latest();
+            return reading != null
+                    && reading.ageMillis(SystemClock.elapsedRealtimeNanos()) < PhoneGpsFix.MAX_AGE_MS
+                    ? ConnectionState.CONNECTED : ConnectionState.WAITING;
+        }
+        return receiver != null && receiver.isAuthenticated()
+                ? ConnectionState.CONNECTED : ConnectionState.WAITING;
+    }
 
     public synchronized boolean isEnabled() { return secret != null; }
 

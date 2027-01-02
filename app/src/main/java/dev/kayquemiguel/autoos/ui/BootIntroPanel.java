@@ -25,7 +25,8 @@ public final class BootIntroPanel {
     private BootIntroView root;
     private ValueAnimator animator;
     private final Runnable start = this::startAnimation;
-    private final Runnable deadline = this::dismiss;
+    private final Runnable deadline = this::finish;
+    private Runnable onFinished;
 
     public BootIntroPanel(AppCompatActivity screen) {
         this.screen = screen;
@@ -36,12 +37,17 @@ public final class BootIntroPanel {
     }
 
     public void show(boolean preview) {
-        if (root != null || screen.isFinishing() || screen.isDestroyed()) return;
+        show(preview, null);
+    }
+
+    /** Run completion only after normal finish, never on skip, pause or destruction. */
+    public boolean show(boolean preview, Runnable completion) {
+        if (root != null || screen.isFinishing() || screen.isDestroyed()) return false;
         boolean animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
         // Respect reduced-motion settings. An explicit preview can still show the static hero.
-        if (!animate && !preview) return;
+        if (!animate && !preview) return false;
         ViewGroup host = screen.findViewById(android.R.id.content);
-        if (host == null) return;
+        if (host == null) return false;
         BootIntroView intro = (BootIntroView) screen.getLayoutInflater()
                 .inflate(R.layout.layout_boot_intro, host, false);
 
@@ -51,6 +57,7 @@ public final class BootIntroPanel {
             child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         }
         root = intro;
+        onFinished = completion;
         intro.setElapsed(animate ? 0f : BootIntroPolicy.REVEAL_END_MS);
         intro.setOnClickListener(v -> dismiss());
         intro.setContentDescription("Animação de abertura. Toque para pular.");
@@ -61,6 +68,7 @@ public final class BootIntroPanel {
         // The watchdog is independent of animation duration scaling and frame delivery.
         intro.postDelayed(deadline, BootIntroPolicy.DURATION_MS + 100L);
         if (animate) intro.postOnAnimation(start);
+        return true;
     }
 
     private void startAnimation() {
@@ -75,10 +83,17 @@ public final class BootIntroPanel {
         });
         animation.addListener(new AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(Animator value) {
-                if (animator == value) dismiss();
+                if (animator == value) finish();
             }
         });
         animation.start();
+    }
+
+    private void finish() {
+        if (root == null) return;
+        Runnable completion = onFinished;
+        dismiss();
+        if (completion != null) completion.run();
     }
 
     /** May be invoked by a tap, Back, pause, destroy, animation end or the deadline. */
@@ -86,6 +101,7 @@ public final class BootIntroPanel {
         BootIntroView intro = root;
         if (intro == null) return;
         root = null;
+        onFinished = null;
         back.setEnabled(false);
         intro.removeCallbacks(start);
         intro.removeCallbacks(deadline);

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/welcomeRoot"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="8dp"
+    android:visibility="gone"
+    android:focusable="true"
+    android:contentDescription="Recepção inteligente. Toque para fechar.">
+
+    <TextView
+        android:id="@+id/welcomeGreeting"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:fontFamily="@font/chakra_petch_semibold"
+        android:textColor="#EEEEF3"
+        android:textSize="26sp"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="16sp"
+        android:autoSizeMaxTextSize="26sp"
+        android:autoSizeStepGranularity="1sp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end"/>
+
+    <View
+        android:layout_width="72dp"
+        android:layout_height="2dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="#8052B3"
+        android:importantForAccessibility="no"/>
+
+    <TextView
+        android:id="@+id/welcomeWeather"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="#EEEEF3"
+        android:textSize="15sp"
+        android:includeFontPadding="false"
+        android:maxLines="2"
+        android:ellipsize="end"/>
+
+    <TextView
+        android:id="@+id/welcomeCompanion"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center"
+        android:textColor="#AAA8B5"
+        android:textSize="14sp"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:ellipsize="end"/>
+</LinearLayout>

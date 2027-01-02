@@ -62,6 +62,14 @@ public final class DashboardPreferences {
         preferences.edit().putBoolean("boot_intro_enabled", enabled).apply();
     }
 
+    public boolean isWelcomeEnabled() {
+        return preferences.getBoolean("welcome_enabled", true);
+    }
+
+    public void setWelcomeEnabled(boolean enabled) {
+        preferences.edit().putBoolean("welcome_enabled", enabled).apply();
+    }
+
     public boolean isCockpitWeatherVisible() {
         return preferences.getBoolean("cockpit_weather", true);
     }
