@@ -6,6 +6,8 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -25,11 +27,13 @@ import dev.kayquemiguel.autoos.ui.SpeedometerPanel;
 import dev.kayquemiguel.autoos.ui.TripComputerPanel;
 import dev.kayquemiguel.autoos.infrastructure.TripComputer;
 import dev.kayquemiguel.autoos.ui.WeatherPanel;
+import dev.kayquemiguel.autoos.ui.WelcomePanel;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final BootIntroPolicy.StartupGate INTRO_GATE = new BootIntroPolicy.StartupGate();
     private BootIntroPanel bootIntro;
+    private WelcomePanel welcome;
 
     private final android.os.Handler dateHandler =
             new android.os.Handler(android.os.Looper.getMainLooper());
@@ -86,6 +90,13 @@ public class MainActivity extends AppCompatActivity {
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_main);
         preferences = new DashboardPreferences(this);
+        welcome = new WelcomePanel(this, preferences);
+        ActivityResultLauncher<Intent> settings = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(), result -> {
+                    if (result.getResultCode() == SettingsActivity.RESULT_PREVIEW_WELCOME) {
+                        welcome.show();
+                    }
+                });
         weather = new WeatherPanel(this);
         media = new MediaPanel(this);
         navigation = new NavigationPanel(this);
@@ -108,7 +119,10 @@ public class MainActivity extends AppCompatActivity {
         cockpit = new CockpitPanel(this, this::closeCockpit, this::openBlackout,
                 trip, media, preferences);
         blackout = new BlackoutPanel(this, this::closeBlackout, media);
-        weather.setReadingListener(cockpit::renderWeather);
+        weather.setReadingListener((temperature, detail, icon) -> {
+            cockpit.renderWeather(temperature, detail, icon);
+            welcome.renderWeather(temperature, detail);
+        });
         speedometer.setReadingListener((speed, status, current) -> {
             cockpit.render(speed, status, current);
             blackout.renderSpeed(speed, status, current);
@@ -186,7 +200,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.systemButton)
                 .setOnClickListener(v -> {
                     showModule("Dashboard", speedStatus);
-                    startActivity(new android.content.Intent(this, SettingsActivity.class));
+                    settings.launch(new Intent(this, SettingsActivity.class));
                 });
 
         // The intro is a view in this Activity, not a new Activity or a delay in startup.
@@ -194,8 +208,11 @@ public class MainActivity extends AppCompatActivity {
         Intent entry = getIntent();
         boolean launcherEntry = entry != null && Intent.ACTION_MAIN.equals(entry.getAction())
                 && (entry.hasCategory(Intent.CATEGORY_LAUNCHER) || entry.hasCategory(Intent.CATEGORY_HOME));
-        if (INTRO_GATE.claim(savedInstanceState != null, launcherEntry, preferences.isBootIntroEnabled())) {
-            bootIntro.show(false);
+        if (INTRO_GATE.claim(savedInstanceState != null, launcherEntry, true)) {
+            Runnable reception = preferences.isWelcomeEnabled() ? welcome::show : null;
+            if (!preferences.isBootIntroEnabled() || !bootIntro.show(false, reception)) {
+                if (reception != null) reception.run();
+            }
         }
     }
 
@@ -215,6 +232,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         if (bootIntro != null) bootIntro.dismiss();
+        welcome.dismiss();
         dateHandler.removeCallbacks(dateUpdater);
         media.stop();
         cockpit.closeConfiguration();
@@ -237,13 +255,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void applyAppearance() {
         DashboardWindow.apply(this, preferences, blackoutActive);
-        findViewById(R.id.carHero).setVisibility(preferences.isCarVisible()
-                ? android.view.View.VISIBLE : android.view.View.GONE);
+        welcome.applyCarVisibility();
     }
 
     @Override
     protected void onDestroy() {
         if (bootIntro != null) bootIntro.dismiss();
+        if (welcome != null) welcome.dismiss();
         media.close();
         speedometer.stop();
         weather.close();
@@ -292,6 +310,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showModule(String title, String description) {
+        welcome.dismiss();
         media.closeExpanded();
         boolean mapVisible = "Navegação".equals(title);
         liveMap.setVisible(mapVisible);

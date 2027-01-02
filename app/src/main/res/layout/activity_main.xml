@@ -130,6 +130,8 @@
                 android:gravity="center"
                 android:orientation="vertical">
 
+                <include layout="@layout/layout_welcome"/>
+
                 <ImageView
                     android:id="@+id/carHero"
                     android:layout_width="match_parent"
